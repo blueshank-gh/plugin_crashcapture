@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}
@@ -23,6 +24,7 @@ jobs:
       actions: read
     steps:
       - name: Check tag version
+        if: github.event_name == 'push'
         shell: pwsh
         env:
           TAG_NAME: ${{ github.ref_name }}
@@ -49,6 +51,7 @@ jobs:
           "$hash  $name" | Set-Content -LiteralPath "dist/$name.sha256" -Encoding ascii
 
       - name: Create GitHub Release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           name: Crash Capture ${{ github.ref_name }}
@@ -58,3 +61,14 @@ jobs:
             dist/crashcapture-${{ needs.ci.outputs.version }}.zip.sha256
           fail_on_unmatched_files: true
           generate_release_notes: true
+
+      - name: Upload dry-run package
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-dry-run-${{ needs.ci.outputs.version }}
+          path: |
+            dist/crashcapture-${{ needs.ci.outputs.version }}.zip
+            dist/crashcapture-${{ needs.ci.outputs.version }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
