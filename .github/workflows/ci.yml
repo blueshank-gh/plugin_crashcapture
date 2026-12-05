@@ -112,8 +112,10 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          $platform = if ('${{ matrix.arch }}' -eq 'x86') { 'Win32' } else { 'x64' }
-          $project = "build/plugin_crashcapture${{ matrix.arch }}_${{ matrix.side }}.vcxproj"
+          $arch = '${{ matrix.arch }}'
+          $bits = $arch.Substring(1)
+          $platform = if ($arch -eq 'x86') { 'Win32' } else { 'x64' }
+          $project = "build/plugin_crashcapture${bits}_${{ matrix.side }}.vcxproj"
           msbuild $project /p:Configuration=${{ matrix.config }} /p:Platform=$platform /v:minimal /nologo
           if ($LASTEXITCODE -ne 0) {
             throw "msbuild failed with exit code $LASTEXITCODE"
@@ -161,8 +163,10 @@ jobs:
 
       - name: Build
         run: |
+          arch="${{ matrix.arch }}"
+          bits="${arch#x}"
           cd build
-          make -f plugin_crashcapture${{ matrix.arch }}_${{ matrix.side }}.make config=${{ matrix.config }}_${{ matrix.arch }}
+          make -f "plugin_crashcapture${bits}_${{ matrix.side }}.make" config=${{ matrix.config }}_${arch}
 
       - name: Upload binary
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
