@@ -4,13 +4,16 @@
 #pragma once
 #include "crashcapture.h"
 
-namespace CrashCapture {
-    namespace Phys {
-        namespace Patch {
+namespace CrashCapture
+{
+    namespace Phys
+    {
+        namespace Patch
+        {
             void Init();
             void RefreshToggles();
             void CacheDispatchBounds();
             void DeferEpsilonRefire(void* mindist, void* env);
-        }
-    }
-}
+        } // namespace Patch
+    } // namespace Phys
+} // namespace CrashCapture

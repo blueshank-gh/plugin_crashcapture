@@ -14,6 +14,33 @@ Makefile
 *.a
 *.exp
 *.pdb
+/.vs/
+*.user
+*.suo
+
+# Local build helpers
+/*.ps1
+/*.bat
+/*.sh
+/.build_dist.linux.sh
+
+# Packaging
+/dist/
+/*.zip
+/.build_logs/
+
+# Research and release staging
+/references/
+/post/
+/wiki/
+/examples/
+
+# Local tooling state
+/.kilo/
+
+# Crash captures and scratch files
+/crashes/
+/test.txt
 
 # Logs / dumps
 *.log

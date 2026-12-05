@@ -1,0 +1,74 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: windows-2022
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check tag version
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $version = "${{ needs.ci.outputs.version }}"
+          if (-not $version) {
+            throw "the CI workflow did not report a project version"
+          }
+          if ($env:TAG_NAME -ne "v$version") {
+            throw "tag $($env:TAG_NAME) does not match project version v$version"
+          }
+
+      - name: Download package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: crashcapture-${{ needs.ci.outputs.version }}
+          path: dist
+
+      - name: Create checksum
+        shell: pwsh
+        run: |
+          $name = "crashcapture-${{ needs.ci.outputs.version }}.zip"
+          $hash = (Get-FileHash -LiteralPath "dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -LiteralPath "dist/$name.sha256" -Encoding ascii
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
+        with:
+          name: Crash Capture ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          files: |
+            dist/crashcapture-${{ needs.ci.outputs.version }}.zip
+            dist/crashcapture-${{ needs.ci.outputs.version }}.zip.sha256
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
+      - name: Upload dry-run package
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-dry-run-${{ needs.ci.outputs.version }}
+          path: |
+            dist/crashcapture-${{ needs.ci.outputs.version }}.zip
+            dist/crashcapture-${{ needs.ci.outputs.version }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 7

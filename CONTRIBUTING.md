@@ -7,6 +7,59 @@ It is short on purpose: the goal is a clean history and a reviewable diff, not a
 If you just want to fix something, the fastest path is:\
 branch, make a focused change, rebase onto the latest master, open a pull request.
 
+## Build
+
+The build is driven by `premake5.lua` and produces four products: `sv` and `cl` for x86 and x64.
+
+On Windows, generate the Visual Studio projects and build the product you need:
+
+```powershell
+premake5 vs2022
+msbuild build\plugin_crashcapture64_sv.vcxproj /p:Configuration=Release /p:Platform=x64
+```
+
+The x86 projects use `-Platform Win32`. On Linux, generate makefiles and build with the matching config:
+
+```bash
+premake5 gmake
+make -f build/plugin_crashcapture64_sv.make config=release_x64
+```
+
+## Format
+
+Formatting is enforced with clang-format 20.1.8. Install the pinned version with:
+
+```powershell
+python -m pip install --require-hashes -r requirements-clang-format.txt
+```
+
+Check a file without writing:
+
+```powershell
+clang-format --dry-run --Werror --style=file path\to\file.cpp
+```
+
+Apply the formatter in place:
+
+```powershell
+clang-format -i --style=file path\to\file.cpp
+```
+
+`src/glua/` contains vendored Source SDK headers and is excluded from formatting.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` builds every product on Windows and Linux, checks formatting, reads the version from `CC_VERSION` in `src/crashcapture.h`, and uploads a versioned package artifact.
+
+`.github/workflows/release.yml` runs on `v*` tags, calls CI, verifies that the tag matches `CC_VERSION`, writes a SHA-256 file, and publishes the GitHub release.
+
+## Release
+
+1. Update `CC_VERSION` in `src/crashcapture.h`.
+2. Commit the version change.
+3. Create and push a tag named `vX.Y.Z` that matches the version.
+4. The release workflow builds, packages, checksums, and publishes the release.
+
 ## Reporting issues
 
 Before opening an issue, search the existing issues first. Duplicates are closed.

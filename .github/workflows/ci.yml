@@ -1,0 +1,339 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - "**"
+    tags-ignore:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      version:
+        description: "Crash Capture version built by this workflow"
+        value: ${{ jobs.package.outputs.version }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PREMAKE_VERSION: "5.0.0"
+
+jobs:
+  format:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Check formatting
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes -r requirements-clang-format.txt
+          $scripts = python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+          $env:PATH = "$scripts;$env:PATH"
+          $failed = $false
+          Get-ChildItem -LiteralPath "src" -Recurse -File |
+            Where-Object { $_.Extension -in ".cpp", ".h", ".hpp" } |
+            Where-Object { $_.FullName -notmatch '[\\/]glua[\\/]' } |
+            ForEach-Object {
+              & clang-format --dry-run --Werror --style=file $_.FullName
+              if ($LASTEXITCODE -ne 0) {
+                $failed = $true
+              }
+            }
+          if ($failed) {
+            throw "clang-format reported differences"
+          }
+
+  version:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      value: ${{ steps.read.outputs.value }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Read version
+        id: read
+        shell: bash
+        run: |
+          version=$(sed -n 's/^#define CC_VERSION "\(.*\)"/\1/p' src/crashcapture.h | head -n 1)
+          if [ -z "$version" ]; then
+            echo "CC_VERSION was not found in src/crashcapture.h" >&2
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    needs: format
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86, x64]
+        side: [sv, cl]
+        config: [Release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce
+
+      - name: Install Premake
+        shell: pwsh
+        run: |
+          $url = "https://github.com/premake/premake-core/releases/download/v$env:PREMAKE_VERSION/premake-$env:PREMAKE_VERSION-windows.zip"
+          Invoke-WebRequest -Uri $url -OutFile premake.zip
+          Expand-Archive -Path premake.zip -DestinationPath .
+          if (-not (Test-Path -LiteralPath "premake5.exe")) {
+            throw "premake5.exe was not found after extracting $url"
+          }
+
+      - name: Generate projects
+        shell: pwsh
+        run: .\premake5.exe vs2022
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $arch = '${{ matrix.arch }}'
+          $bits = $arch.Substring(1)
+          $platform = if ($arch -eq 'x86') { 'Win32' } else { 'x64' }
+          $project = "build/plugin_crashcapture${bits}_${{ matrix.side }}.vcxproj"
+          msbuild $project /p:Configuration=${{ matrix.config }} /p:Platform=$platform /v:minimal /nologo
+          if ($LASTEXITCODE -ne 0) {
+            throw "msbuild failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Upload binary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-${{ matrix.arch }}-${{ matrix.side }}-${{ matrix.config }}
+          path: bin/${{ matrix.arch }}/${{ matrix.config }}/*
+          if-no-files-found: error
+          retention-days: 14
+
+  build-linux:
+    needs: format
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86, x64]
+        side: [sv, cl]
+        config: [release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-multilib g++-multilib uuid-dev
+
+      - name: Install Premake
+        run: |
+          url="https://github.com/premake/premake-core/releases/download/v${PREMAKE_VERSION}/premake-${PREMAKE_VERSION}-linux.tar.gz"
+          curl -fsSL "$url" -o premake.tar.gz
+          tar -xzf premake.tar.gz
+          chmod +x premake5
+          ./premake5 --version
+
+      - name: Generate makefiles
+        run: ./premake5 gmake
+
+      - name: Build
+        run: |
+          arch="${{ matrix.arch }}"
+          bits="${arch#x}"
+          cd build
+          make -f "plugin_crashcapture${bits}_${{ matrix.side }}.make" config=${{ matrix.config }}_${arch}
+
+      - name: Upload binary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-${{ matrix.arch }}-${{ matrix.side }}-${{ matrix.config }}
+          path: bin/${{ matrix.arch }}/Release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    needs: [version, build-windows, build-linux]
+    runs-on: windows-2022
+    timeout-minutes: 20
+    outputs:
+      version: ${{ needs.version.outputs.value }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Download Windows binaries
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: windows-*-Release
+          path: artifacts
+
+      - name: Download Linux binaries
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: linux-*-release
+          path: artifacts
+
+      - name: Stage package
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.value }}"
+          $root = "crashcapture-$version"
+          $stage = "dist/$root"
+          if (Test-Path -LiteralPath "dist") {
+            Remove-Item -LiteralPath "dist" -Recurse -Force
+          }
+
+          function Place($src, $dstRel) {
+            $dst = Join-Path $stage $dstRel
+            $dir = Split-Path $dst -Parent
+            if (-not (Test-Path -LiteralPath $dir)) {
+              New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            }
+            if (-not (Test-Path -LiteralPath $src)) {
+              throw "missing build output: $src"
+            }
+            Copy-Item -LiteralPath $src -Destination $dst -Force
+          }
+
+          function Vdf($path, $file) {
+            $dir = Split-Path $path -Parent
+            if (-not (Test-Path -LiteralPath $dir)) {
+              New-Item -ItemType Directory -Path $dir -Force | Out-Null
+            }
+            "Plugin`n{`n    file `"$file`"`n}`n" | Set-Content -LiteralPath $path -Encoding ascii -NoNewline
+          }
+
+          Place "artifacts/windows-x86-sv-Release/plugin_crashcapture86_sv.dll" "windows/lua/bin/plugin_crashcapture86_sv.dll"
+          Place "artifacts/windows-x64-sv-Release/plugin_crashcapture64_sv.dll" "windows/lua/bin/plugin_crashcapture64_sv.dll"
+          Place "artifacts/windows-x86-sv-Release/plugin_crashcapture86_sv.dll" "windows/lua/bin/gmsv_crashcapture_win32.dll"
+          Place "artifacts/windows-x64-sv-Release/plugin_crashcapture64_sv.dll" "windows/lua/bin/gmsv_crashcapture_win64.dll"
+          Place "artifacts/windows-x86-cl-Release/plugin_crashcapture86_cl.dll" "windows/lua/bin/gmcl_crashcapture_win32.dll"
+          Place "artifacts/windows-x64-cl-Release/plugin_crashcapture64_cl.dll" "windows/lua/bin/gmcl_crashcapture_win64.dll"
+
+          Place "artifacts/linux-x86-sv-release/plugin_crashcapture86_sv.so" "linux/lua/bin/plugin_crashcapture86_sv.so"
+          Place "artifacts/linux-x64-sv-release/plugin_crashcapture64_sv.so" "linux/lua/bin/plugin_crashcapture64_sv.so"
+          Place "artifacts/linux-x86-sv-release/plugin_crashcapture86_sv.so" "linux/lua/bin/gmsv_crashcapture_linux.dll"
+          Place "artifacts/linux-x64-sv-release/plugin_crashcapture64_sv.so" "linux/lua/bin/gmsv_crashcapture_linux64.dll"
+          Place "artifacts/linux-x86-cl-release/plugin_crashcapture86_cl.so" "linux/lua/bin/gmcl_crashcapture_linux.dll"
+          Place "artifacts/linux-x64-cl-release/plugin_crashcapture64_cl.so" "linux/lua/bin/gmcl_crashcapture_linux64.dll"
+
+          Vdf "$stage/windows/addons/plugin_crashcapture.vdf" "lua/bin/plugin_crashcapture64_sv.dll"
+          Vdf "$stage/windows/addons/plugin_crashcapture86.vdf" "lua/bin/plugin_crashcapture86_sv.dll"
+          Vdf "$stage/linux/addons/plugin_crashcapture.vdf" "lua/bin/plugin_crashcapture64_sv.so"
+          Vdf "$stage/linux/addons/plugin_crashcapture86.vdf" "lua/bin/plugin_crashcapture86_sv.so"
+
+          Copy-Item -LiteralPath "README.md" -Destination "$stage/README.md" -Force
+          Copy-Item -LiteralPath "LICENSE" -Destination "$stage/LICENSE" -Force
+          New-Item -ItemType Directory -Path "$stage/include" -Force | Out-Null
+          Copy-Item -LiteralPath "include/crashcapture_api.h" -Destination "$stage/include/crashcapture_api.h" -Force
+
+          Compress-Archive -Path $stage -DestinationPath "dist/$root.zip" -CompressionLevel Optimal
+
+      - name: Normalize package timestamps
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.value }}"
+          $zip = (Resolve-Path "dist/crashcapture-$version.zip").Path
+          $temp = "$zip.tmp"
+          if (Test-Path -LiteralPath $temp) {
+            Remove-Item -LiteralPath $temp -Force
+          }
+          Add-Type -AssemblyName System.IO.Compression
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $fixed = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+          $source = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          $dest = [System.IO.Compression.ZipFile]::Open($temp, [System.IO.Compression.ZipArchiveMode]::Create)
+          try {
+            foreach ($entry in $source.Entries) {
+              $entryName = $entry.FullName.Replace('\', '/')
+              $new = $dest.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Optimal)
+              $new.LastWriteTime = $fixed
+              if ($entry.Length -gt 0) {
+                $input = $entry.Open()
+                $output = $new.Open()
+                $input.CopyTo($output)
+                $output.Dispose()
+                $input.Dispose()
+              }
+            }
+          }
+          finally {
+            $dest.Dispose()
+            $source.Dispose()
+          }
+          Move-Item -LiteralPath $temp -Destination $zip -Force
+
+      - name: Check package
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.value }}"
+          $root = "crashcapture-$version"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = (Resolve-Path "dist/$root.zip").Path
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $required = @(
+              "$root/README.md",
+              "$root/LICENSE",
+              "$root/include/crashcapture_api.h",
+              "$root/windows/lua/bin/plugin_crashcapture64_sv.dll",
+              "$root/windows/lua/bin/plugin_crashcapture86_sv.dll",
+              "$root/windows/lua/bin/gmsv_crashcapture_win32.dll",
+              "$root/windows/lua/bin/gmsv_crashcapture_win64.dll",
+              "$root/windows/lua/bin/gmcl_crashcapture_win32.dll",
+              "$root/windows/lua/bin/gmcl_crashcapture_win64.dll",
+              "$root/windows/addons/plugin_crashcapture.vdf",
+              "$root/windows/addons/plugin_crashcapture86.vdf",
+              "$root/linux/lua/bin/plugin_crashcapture64_sv.so",
+              "$root/linux/lua/bin/plugin_crashcapture86_sv.so",
+              "$root/linux/lua/bin/gmsv_crashcapture_linux.dll",
+              "$root/linux/lua/bin/gmsv_crashcapture_linux64.dll",
+              "$root/linux/lua/bin/gmcl_crashcapture_linux.dll",
+              "$root/linux/lua/bin/gmcl_crashcapture_linux64.dll",
+              "$root/linux/addons/plugin_crashcapture.vdf",
+              "$root/linux/addons/plugin_crashcapture86.vdf"
+            )
+            foreach ($item in $required) {
+              if (-not ($archive.Entries | Where-Object { $_.FullName -eq $item })) {
+                throw "package is missing $item"
+              }
+            }
+          }
+          finally {
+            $archive.Dispose()
+          }
+
+      - name: Upload package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: crashcapture-${{ needs.version.outputs.value }}
+          path: dist/crashcapture-${{ needs.version.outputs.value }}.zip
+          if-no-files-found: error
+          retention-days: 14

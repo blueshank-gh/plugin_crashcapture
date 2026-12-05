@@ -4,11 +4,19 @@
 #pragma once
 #include "crashcapture.h"
 
-namespace CrashCapture {
-    enum { PHYS_NORESUME = 0, PHYS_RESUMED = 1, PHYS_DEFERRED = 2 };
+namespace CrashCapture
+{
+    enum
+    {
+        PHYS_NORESUME = 0,
+        PHYS_RESUMED = 1,
+        PHYS_DEFERRED = 2
+    };
 
-    namespace Phys {
-        namespace Recover {
+    namespace Phys
+    {
+        namespace Recover
+        {
             void Init();
             bool Available();
 
@@ -29,20 +37,23 @@ namespace CrashCapture {
             bool MindistObjectsLive(void* mindist);
             bool MindistObjectsNaN(void* mindist);
             bool SolverMindistNaN(void* mindistSlot, void** mindistOut);
-        }
+        } // namespace Recover
 
-        namespace Frame {
-            struct Timing {
+        namespace Frame
+        {
+            struct Timing
+            {
                 double ms;
                 double avg_ms;
                 uint64_t ticks;
                 uint64_t frame_ticks;
             };
+
             void Install();
             void Uninstall();
             void EndFrame();
             bool Active();
             bool Stats(Timing* out);
-        }
-    }
-}
+        } // namespace Frame
+    } // namespace Phys
+} // namespace CrashCapture

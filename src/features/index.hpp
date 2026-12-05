@@ -9,15 +9,17 @@
 #include "features/cc_engine.h"
 #include "features/cc_profile.h"
 
-namespace CrashCapture {
-    namespace Features {
+namespace CrashCapture
+{
+    namespace Features
+    {
         inline void Init()
         {
-            #if defined(CC_LINUX)
-                Phys::Recover::Init();
-                Phys::Bind::Init();
-                Phys::Patch::Init();
-            #endif
+#if defined(CC_LINUX)
+            Phys::Recover::Init();
+            Phys::Bind::Init();
+            Phys::Patch::Init();
+#endif
             Engine::Init();
             Profile::Init();
             Sig::Init();
@@ -30,10 +32,10 @@ namespace CrashCapture {
             Patch::Shutdown();
             Profile::Uninstall();
             Engine::Uninstall();
-            #if defined(CC_LINUX)
-                Phys::Bind::Uninstall();
-                Phys::Frame::Uninstall();
-            #endif
+#if defined(CC_LINUX)
+            Phys::Bind::Uninstall();
+            Phys::Frame::Uninstall();
+#endif
         }
-    }
-}
+    } // namespace Features
+} // namespace CrashCapture

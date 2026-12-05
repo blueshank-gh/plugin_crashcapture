@@ -21,11 +21,14 @@ Hook::Uninstall(target_ptr);
 */
 
 #pragma once
-namespace CrashCapture {
-    namespace Hook {
+
+namespace CrashCapture
+{
+    namespace Hook
+    {
         bool Install(void* target, void* detour, void** trampoline);
         bool Uninstall(void* target);
         void RemoveAll();
-        int  Count();
-    }
-}
+        int Count();
+    } // namespace Hook
+} // namespace CrashCapture
