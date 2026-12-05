@@ -251,6 +251,8 @@ jobs:
 
           Copy-Item -LiteralPath "README.md" -Destination "$stage/README.md" -Force
           Copy-Item -LiteralPath "LICENSE" -Destination "$stage/LICENSE" -Force
+          New-Item -ItemType Directory -Path "$stage/include" -Force | Out-Null
+          Copy-Item -LiteralPath "include/crashcapture_api.h" -Destination "$stage/include/crashcapture_api.h" -Force
 
           Compress-Archive -Path $stage -DestinationPath "dist/$root.zip" -CompressionLevel Optimal
 
@@ -300,6 +302,7 @@ jobs:
             $required = @(
               "$root/README.md",
               "$root/LICENSE",
+              "$root/include/crashcapture_api.h",
               "$root/windows/lua/bin/plugin_crashcapture64_sv.dll",
               "$root/windows/lua/bin/plugin_crashcapture86_sv.dll",
               "$root/windows/lua/bin/gmsv_crashcapture_win32.dll",
