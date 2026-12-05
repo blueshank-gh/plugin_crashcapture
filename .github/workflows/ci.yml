@@ -230,23 +230,19 @@ jobs:
             "Plugin`n{`n    file `"$file`"`n}`n" | Set-Content -LiteralPath $path -Encoding ascii -NoNewline
           }
 
-          Place "artifacts/windows-x86-sv-Release/plugin_crashcapture86_sv.dll" "$root/windows/lua/bin/plugin_crashcapture86_sv.dll"
-          Place "artifacts/windows-x64-sv-Release/plugin_crashcapture64_sv.dll" "$root/windows/lua/bin/plugin_crashcapture64_sv.dll"
-          Place "artifacts/windows-x86-cl-Release/plugin_crashcapture86_cl.dll" "$root/windows/lua/bin/plugin_crashcapture86_cl.dll"
-          Place "artifacts/windows-x64-cl-Release/plugin_crashcapture64_cl.dll" "$root/windows/lua/bin/plugin_crashcapture64_cl.dll"
-          Place "artifacts/windows-x86-sv-Release/plugin_crashcapture86_sv.dll" "$root/windows/lua/bin/gmsv_crashcapture_win32.dll"
-          Place "artifacts/windows-x64-sv-Release/plugin_crashcapture64_sv.dll" "$root/windows/lua/bin/gmsv_crashcapture_win64.dll"
-          Place "artifacts/windows-x86-cl-Release/plugin_crashcapture86_cl.dll" "$root/windows/lua/bin/gmcl_crashcapture_win32.dll"
-          Place "artifacts/windows-x64-cl-Release/plugin_crashcapture64_cl.dll" "$root/windows/lua/bin/gmcl_crashcapture_win64.dll"
+          Place "artifacts/windows-x86-sv-Release/plugin_crashcapture86_sv.dll" "windows/lua/bin/plugin_crashcapture86_sv.dll"
+          Place "artifacts/windows-x64-sv-Release/plugin_crashcapture64_sv.dll" "windows/lua/bin/plugin_crashcapture64_sv.dll"
+          Place "artifacts/windows-x86-sv-Release/plugin_crashcapture86_sv.dll" "windows/lua/bin/gmsv_crashcapture_win32.dll"
+          Place "artifacts/windows-x64-sv-Release/plugin_crashcapture64_sv.dll" "windows/lua/bin/gmsv_crashcapture_win64.dll"
+          Place "artifacts/windows-x86-cl-Release/plugin_crashcapture86_cl.dll" "windows/lua/bin/gmcl_crashcapture_win32.dll"
+          Place "artifacts/windows-x64-cl-Release/plugin_crashcapture64_cl.dll" "windows/lua/bin/gmcl_crashcapture_win64.dll"
 
-          Place "artifacts/linux-x86-sv-release/plugin_crashcapture86_sv.so" "$root/linux/lua/bin/plugin_crashcapture86_sv.so"
-          Place "artifacts/linux-x64-sv-release/plugin_crashcapture64_sv.so" "$root/linux/lua/bin/plugin_crashcapture64_sv.so"
-          Place "artifacts/linux-x86-cl-release/plugin_crashcapture86_cl.so" "$root/linux/lua/bin/plugin_crashcapture86_cl.so"
-          Place "artifacts/linux-x64-cl-release/plugin_crashcapture64_cl.so" "$root/linux/lua/bin/plugin_crashcapture64_cl.so"
-          Place "artifacts/linux-x86-sv-release/plugin_crashcapture86_sv.so" "$root/linux/lua/bin/gmsv_crashcapture_linux.dll"
-          Place "artifacts/linux-x64-sv-release/plugin_crashcapture64_sv.so" "$root/linux/lua/bin/gmsv_crashcapture_linux64.dll"
-          Place "artifacts/linux-x86-cl-release/plugin_crashcapture86_cl.so" "$root/linux/lua/bin/gmcl_crashcapture_linux.dll"
-          Place "artifacts/linux-x64-cl-release/plugin_crashcapture64_cl.so" "$root/linux/lua/bin/gmcl_crashcapture_linux64.dll"
+          Place "artifacts/linux-x86-sv-release/plugin_crashcapture86_sv.so" "linux/lua/bin/plugin_crashcapture86_sv.so"
+          Place "artifacts/linux-x64-sv-release/plugin_crashcapture64_sv.so" "linux/lua/bin/plugin_crashcapture64_sv.so"
+          Place "artifacts/linux-x86-sv-release/plugin_crashcapture86_sv.so" "linux/lua/bin/gmsv_crashcapture_linux.dll"
+          Place "artifacts/linux-x64-sv-release/plugin_crashcapture64_sv.so" "linux/lua/bin/gmsv_crashcapture_linux64.dll"
+          Place "artifacts/linux-x86-cl-release/plugin_crashcapture86_cl.so" "linux/lua/bin/gmcl_crashcapture_linux.dll"
+          Place "artifacts/linux-x64-cl-release/plugin_crashcapture64_cl.so" "linux/lua/bin/gmcl_crashcapture_linux64.dll"
 
           Vdf "$stage/windows/addons/plugin_crashcapture.vdf" "lua/bin/plugin_crashcapture64_sv.dll"
           Vdf "$stage/windows/addons/plugin_crashcapture86.vdf" "lua/bin/plugin_crashcapture86_sv.dll"
@@ -306,14 +302,20 @@ jobs:
               "$root/LICENSE",
               "$root/windows/lua/bin/plugin_crashcapture64_sv.dll",
               "$root/windows/lua/bin/plugin_crashcapture86_sv.dll",
+              "$root/windows/lua/bin/gmsv_crashcapture_win32.dll",
               "$root/windows/lua/bin/gmsv_crashcapture_win64.dll",
               "$root/windows/lua/bin/gmcl_crashcapture_win32.dll",
+              "$root/windows/lua/bin/gmcl_crashcapture_win64.dll",
               "$root/windows/addons/plugin_crashcapture.vdf",
+              "$root/windows/addons/plugin_crashcapture86.vdf",
               "$root/linux/lua/bin/plugin_crashcapture64_sv.so",
               "$root/linux/lua/bin/plugin_crashcapture86_sv.so",
+              "$root/linux/lua/bin/gmsv_crashcapture_linux.dll",
               "$root/linux/lua/bin/gmsv_crashcapture_linux64.dll",
               "$root/linux/lua/bin/gmcl_crashcapture_linux.dll",
-              "$root/linux/addons/plugin_crashcapture.vdf"
+              "$root/linux/lua/bin/gmcl_crashcapture_linux64.dll",
+              "$root/linux/addons/plugin_crashcapture.vdf",
+              "$root/linux/addons/plugin_crashcapture86.vdf"
             )
             foreach ($item in $required) {
               if (-not ($archive.Entries | Where-Object { $_.FullName -eq $item })) {
