@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.exe binary
+*.dll binary
+*.so binary
+*.lib binary
+*.pdb binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.sh text eol=lf

@@ -1,3 +1,5 @@
+local action = _ACTION or "vs2022"
+
 local function setup(params)
     workspace("plugin_crashcapture" .. params.bitness .. params.prefix)
         configurations { "Debug", "Release" }
@@ -31,7 +33,7 @@ local function setup(params)
             end
 
             targetdir ("bin/%{cfg.platform}/%{cfg.buildcfg}")
-            objdir ("bin-int/%{prj.name}/%{cfg.platform}/%{cfg.buildcfg}")
+            objdir ("bin-int/" .. action .. "/%{prj.name}/%{cfg.platform}/%{cfg.buildcfg}")
             targetname ("plugin_crashcapture" .. params.bitness .. params.prefix)
 
             files { "src/**.cpp", "src/**.h", "src/**.hpp" }

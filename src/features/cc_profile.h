@@ -3,10 +3,20 @@
 #pragma once
 #include "crashcapture.h"
 
-namespace CrashCapture {
-    enum ProfileKind { PROF_OTHER = 0, PROF_HOOK, PROF_TIMER, PROF_LUA, PROF_NET, PROF_CONCMD };
+namespace CrashCapture
+{
+    enum ProfileKind
+    {
+        PROF_OTHER = 0,
+        PROF_HOOK,
+        PROF_TIMER,
+        PROF_LUA,
+        PROF_NET,
+        PROF_CONCMD
+    };
 
-    struct ProfileBucket {
+    struct ProfileBucket
+    {
         char name[72];
         char source[160];
         int kind;
@@ -21,7 +31,8 @@ namespace CrashCapture {
         double p99Ms;
     };
 
-    struct ProfileView {
+    struct ProfileView
+    {
         int count;
         bool previous;
         double windowMs;
@@ -29,7 +40,8 @@ namespace CrashCapture {
         int buckets;
     };
 
-    namespace Profile {
+    namespace Profile
+    {
         void Init();
         bool Install();
         void Uninstall();
@@ -55,5 +67,5 @@ namespace CrashCapture {
         double ElapsedMsAt(int level);
 
         void ReportSection();
-    }
-}
+    } // namespace Profile
+} // namespace CrashCapture
