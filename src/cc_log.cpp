@@ -9,14 +9,14 @@
 #include <string.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
 #else
-#    include <unistd.h>
-#    include <fcntl.h>
-#    include <sys/stat.h>
-#    include <errno.h>
+    #include <unistd.h>
+    #include <fcntl.h>
+    #include <sys/stat.h>
+    #include <errno.h>
 #endif
 
 namespace CrashCapture::Log

@@ -9,13 +9,13 @@
 #include <stdlib.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
 #else
-#    include <fcntl.h>
-#    include <unistd.h>
-#    include <ucontext.h>
+    #include <fcntl.h>
+    #include <unistd.h>
+    #include <ucontext.h>
 #endif
 
 struct lua_State;
@@ -693,7 +693,7 @@ namespace CrashCapture
         CONTEXT* c = (CONTEXT*)nativeCtx;
         if (c)
         {
-#    if defined(CC_X64)
+    #if defined(CC_X64)
             pc = (uintptr_t)c->Rip;
             sp = (uintptr_t)c->Rsp;
             CCREG("rax", c->Rax);
@@ -713,7 +713,7 @@ namespace CrashCapture
             CCREG("r14", c->R14);
             CCREG("r15", c->R15);
             CCREG("rip", c->Rip);
-#    else
+    #else
             pc = (uintptr_t)c->Eip;
             sp = (uintptr_t)c->Esp;
             CCREG("eax", c->Eax);
@@ -725,14 +725,14 @@ namespace CrashCapture
             CCREG("ebp", c->Ebp);
             CCREG("esp", c->Esp);
             CCREG("eip", c->Eip);
-#    endif
+    #endif
         }
 #else
         ucontext_t* uc = (ucontext_t*)nativeCtx;
         if (uc)
         {
             greg_t* g = uc->uc_mcontext.gregs;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
             pc = (uintptr_t)g[REG_RIP];
             sp = (uintptr_t)g[REG_RSP];
             CCREG("rax", g[REG_RAX]);
@@ -752,7 +752,7 @@ namespace CrashCapture
             CCREG("r14", g[REG_R14]);
             CCREG("r15", g[REG_R15]);
             CCREG("rip", g[REG_RIP]);
-#    else
+    #else
             pc = (uintptr_t)g[REG_EIP];
             sp = (uintptr_t)g[REG_ESP];
             CCREG("eax", g[REG_EAX]);
@@ -764,7 +764,7 @@ namespace CrashCapture
             CCREG("ebp", g[REG_EBP]);
             CCREG("esp", g[REG_ESP]);
             CCREG("eip", g[REG_EIP]);
-#    endif
+    #endif
         }
 #endif
 #undef CCREG

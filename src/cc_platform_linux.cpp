@@ -8,24 +8,24 @@
 
 #if defined(CC_LINUX)
 
-#    include <signal.h>
-#    include <setjmp.h>
-#    include <string.h>
-#    include <stdio.h>
-#    include <stdlib.h>
-#    include <unistd.h>
-#    include <fcntl.h>
-#    include <errno.h>
-#    include <time.h>
-#    include <dlfcn.h>
-#    include <ucontext.h>
-#    include <unwind.h>
-#    include <sys/syscall.h>
-#    include <sys/mman.h>
-#    include <elf.h>
-#    include <link.h>
-#    include <cxxabi.h>
-#    include <dirent.h>
+    #include <signal.h>
+    #include <setjmp.h>
+    #include <string.h>
+    #include <stdio.h>
+    #include <stdlib.h>
+    #include <unistd.h>
+    #include <fcntl.h>
+    #include <errno.h>
+    #include <time.h>
+    #include <dlfcn.h>
+    #include <ucontext.h>
+    #include <unwind.h>
+    #include <sys/syscall.h>
+    #include <sys/mman.h>
+    #include <elf.h>
+    #include <link.h>
+    #include <cxxabi.h>
+    #include <dirent.h>
 
 namespace CrashCapture
 {
@@ -408,7 +408,7 @@ namespace CrashCapture
         }
         greg_t* g = uc->uc_mcontext.gregs;
 
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         Log::F(
             "  rax=%016llx rbx=%016llx rcx=%016llx rdx=%016llx\n", (unsigned long long)g[REG_RAX], (unsigned long long)g[REG_RBX],
             (unsigned long long)g[REG_RCX], (unsigned long long)g[REG_RDX]);
@@ -427,7 +427,7 @@ namespace CrashCapture
         Log::F("  rip=%016llx  %s\n", (unsigned long long)pc, rip);
         Log::F("  eflags=%08llx\n", (unsigned long long)g[REG_EFL]);
         uintptr_t sp = (uintptr_t)g[REG_RSP];
-#    else
+    #else
         Log::F("  eax=%08x ebx=%08x ecx=%08x edx=%08x\n", (unsigned)g[REG_EAX], (unsigned)g[REG_EBX], (unsigned)g[REG_ECX], (unsigned)g[REG_EDX]);
         Log::F("  esi=%08x edi=%08x ebp=%08x esp=%08x\n", (unsigned)g[REG_ESI], (unsigned)g[REG_EDI], (unsigned)g[REG_EBP], (unsigned)g[REG_ESP]);
         uintptr_t pc = (uintptr_t)g[REG_EIP];
@@ -436,7 +436,7 @@ namespace CrashCapture
         Log::F("  eip=%08x  %s\n", (unsigned)pc, eip);
         Log::F("  eflags=%08x\n", (unsigned)g[REG_EFL]);
         uintptr_t sp = (uintptr_t)g[REG_ESP];
-#    endif
+    #endif
         if (Mem::IsReadable((void*)pc, 16))
         {
             Log::Str("  code bytes at instruction pointer:\n");
@@ -482,11 +482,11 @@ namespace CrashCapture
             return;
         }
         ucontext_t* uc = (ucontext_t*)vctx;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         uintptr_t sp = (uintptr_t)uc->uc_mcontext.gregs[REG_RSP];
-#    else
+    #else
         uintptr_t sp = (uintptr_t)uc->uc_mcontext.gregs[REG_ESP];
-#    endif
+    #endif
         int found = 0;
         for (uintptr_t a = sp; a < sp + 0x4000 && found < 64; a += sizeof(uintptr_t))
         {
@@ -511,11 +511,11 @@ namespace CrashCapture
         if (vctx)
         {
             ucontext_t* uc = (ucontext_t*)vctx;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
             uintptr_t pc0 = (uintptr_t)uc->uc_mcontext.gregs[REG_RIP];
-#    else
+    #else
             uintptr_t pc0 = (uintptr_t)uc->uc_mcontext.gregs[REG_EIP];
-#    endif
+    #endif
             const CCModule* m0 = pc0 ? Modules::Find(pc0) : NULL;
             if (pc0 && (!m0 || strcmp(m0->name, "[anon-exec]") == 0 || strstr(m0->name, "memfd:")))
             {
@@ -818,11 +818,11 @@ namespace CrashCapture
         if (!vctx)
             return 0;
         ucontext_t* uc = (ucontext_t*)vctx;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         return (uintptr_t)uc->uc_mcontext.gregs[REG_RIP];
-#    else
+    #else
         return (uintptr_t)uc->uc_mcontext.gregs[REG_EIP];
-#    endif
+    #endif
     }
 
     static void WriteReport(const char* kind, const char* reason, void* uctx, uintptr_t fault = 0)

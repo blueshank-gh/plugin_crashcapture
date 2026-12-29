@@ -8,9 +8,9 @@
 #include <string.h>
 
 #if defined(CC_WINDOWS)
-#    define CC_EXPORT extern "C" __declspec(dllexport)
+    #define CC_EXPORT extern "C" __declspec(dllexport)
 #else
-#    define CC_EXPORT extern "C" __attribute__((visibility("default")))
+    #define CC_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
 
 // For arming features of crash capture
@@ -103,7 +103,7 @@ namespace
         PLUGIN_STOP
     };
 
-#    define CC_PLUGIN_INTERFACE_VERSION "IGMODSERVERPLUGINCALLBACKS004"
+    #define CC_PLUGIN_INTERFACE_VERSION "IGMODSERVERPLUGINCALLBACKS004"
 
     // Based on engine/iserverplugin.h IGMODSERVERPLUGINCALLBACKS004
     class IServerPluginCallbacks
@@ -275,11 +275,11 @@ CC_EXPORT void* CreateInterface(const char* name, int* returncode)
 // ---------------------------------------------------------------- client ---
 #if defined(INTERFACE_PRELOAD)
 
-#    if defined(CC_WINDOWS)
+    #if defined(CC_WINDOWS)
 
-#        define WIN32_LEAN_AND_MEAN
-#        define NOMINMAX
-#        include <windows.h>
+        #define WIN32_LEAN_AND_MEAN
+        #define NOMINMAX
+        #include <windows.h>
 
 // proxy exports for version/winmm/winhttp/wininet live in cc_mimic.cpp
 BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID reserved)
@@ -299,7 +299,7 @@ BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID reserved)
     return TRUE;
 }
 
-#    else // Linux preload (.so constructor)
+    #else // Linux preload (.so constructor)
 
 __attribute__((constructor)) static void cc_preload_init()
 {
@@ -311,7 +311,7 @@ __attribute__((destructor)) static void cc_preload_fini()
     CrashCapture::Shutdown();
 }
 
-#    endif
+    #endif
 
 #endif // INTERFACE_PRELOAD
 

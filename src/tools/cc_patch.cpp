@@ -8,9 +8,9 @@
 #include <stdint.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
 #endif
 
 namespace CrashCapture
@@ -53,7 +53,7 @@ namespace CrashCapture
 
 #if defined(INTERFACE_PLUGIN)
 
-    static const int kMaxPatches = 32;
+    static const int kMaxPatches = 48;
     static const int kMaxQueue = kMaxPatches;
     static const char* kStateFileName = "patches.txt";
 
@@ -323,11 +323,11 @@ namespace CrashCapture
         bool ok = fclose(f) == 0;
         if (ok)
         {
-#    if defined(CC_WINDOWS)
+    #if defined(CC_WINDOWS)
             ok = MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) != 0;
-#    else
+    #else
             ok = rename(tmp, path) == 0;
-#    endif
+    #endif
         }
         if (!ok)
             remove(tmp);

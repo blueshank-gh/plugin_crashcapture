@@ -7,17 +7,17 @@
 
 #if defined(CC_WINDOWS)
 
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
-#    include <stdio.h>
-#    include <string.h>
-#    include <signal.h>
-#    include <stdlib.h>
-#    include <eh.h>
-#    include <dbghelp.h>
-#    include <tlhelp32.h>
-#    pragma comment(lib, "dbghelp.lib")
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
+    #include <stdio.h>
+    #include <string.h>
+    #include <signal.h>
+    #include <stdlib.h>
+    #include <eh.h>
+    #include <dbghelp.h>
+    #include <tlhelp32.h>
+    #pragma comment(lib, "dbghelp.lib")
 
 namespace CrashCapture
 {
@@ -86,7 +86,7 @@ namespace CrashCapture
             c = &local;
         }
 
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         Log::F("  rax=%016llx rbx=%016llx rcx=%016llx rdx=%016llx\n", c->Rax, c->Rbx, c->Rcx, c->Rdx);
         Log::F("  rsi=%016llx rdi=%016llx rbp=%016llx rsp=%016llx\n", c->Rsi, c->Rdi, c->Rbp, c->Rsp);
         Log::F("  r8 =%016llx r9 =%016llx r10=%016llx r11=%016llx\n", c->R8, c->R9, c->R10, c->R11);
@@ -95,20 +95,20 @@ namespace CrashCapture
         FormatAddress((uintptr_t)c->Rip, rip, sizeof(rip));
         Log::F("  rip=%016llx  %s\n", c->Rip, rip);
         Log::F("  eflags=%08lx\n", (unsigned long)c->EFlags);
-#    else
+    #else
         Log::F("  eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx\n", c->Eax, c->Ebx, c->Ecx, c->Edx);
         Log::F("  esi=%08lx edi=%08lx ebp=%08lx esp=%08lx\n", c->Esi, c->Edi, c->Ebp, c->Esp);
         char eip[512];
         FormatAddress((uintptr_t)c->Eip, eip, sizeof(eip));
         Log::F("  eip=%08lx  %s\n", c->Eip, eip);
         Log::F("  eflags=%08lx cs=%04lx ds=%04lx ss=%04lx\n", c->EFlags, c->SegCs, c->SegDs, c->SegSs);
-#    endif
+    #endif
 
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         uintptr_t pc = (uintptr_t)c->Rip;
-#    else
+    #else
         uintptr_t pc = (uintptr_t)c->Eip;
-#    endif
+    #endif
         if (Mem::IsReadable((void*)pc, 16))
         {
             Log::Str("  code bytes at instruction pointer:\n");
@@ -127,11 +127,11 @@ namespace CrashCapture
             RtlCaptureContext(&local);
             base = &local;
         }
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         uintptr_t sp = (uintptr_t)base->Rsp;
-#    else
+    #else
         uintptr_t sp = (uintptr_t)base->Esp;
-#    endif
+    #endif
         uintptr_t spLimit = sp + 0x4000;
 
         int found = 0;
@@ -162,18 +162,18 @@ namespace CrashCapture
             base = &local;
         }
 
-// executable PC in no module = likely LuaJIT mcode... the Lua section locates it.
-#    if defined(CC_X64)
+    // executable PC in no module = likely LuaJIT mcode... the Lua section locates it.
+    #if defined(CC_X64)
         uintptr_t pc0 = (uintptr_t)base->Rip;
-#    else
+    #else
         uintptr_t pc0 = (uintptr_t)base->Eip;
-#    endif
+    #endif
         if (pc0 && !Modules::Find(pc0) && Mem::IsExecutable(pc0))
             Log::Str(
                 "  note: instruction pointer is in anonymous executable memory "
                 "(likely LuaJIT mcode); see the Lua section for the Lua frame.\n");
 
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         CONTEXT c = *base;
         for (int frame = 0; frame < 64; ++frame)
         {
@@ -204,7 +204,7 @@ namespace CrashCapture
                 c.Rsp += sizeof(DWORD64);
             }
         }
-#    else
+    #else
         char buf[512];
         FormatAddress((uintptr_t)base->Eip, buf, sizeof(buf));
         Log::F("  #0  0x%08lx  %s  (eip)\n", base->Eip, buf);
@@ -223,7 +223,7 @@ namespace CrashCapture
                 break; // chain must climb
             ebp = nextEbp;
         }
-#    endif
+    #endif
     }
 
     int Platform::Backtrace(void* vctx, uintptr_t* out, int max)
@@ -238,7 +238,7 @@ namespace CrashCapture
             base = &local;
         }
         int n = 0;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         CONTEXT c = *base;
         while (n < max && n < 64)
         {
@@ -263,7 +263,7 @@ namespace CrashCapture
                 c.Rsp += sizeof(DWORD64);
             }
         }
-#    else
+    #else
         out[n++] = (uintptr_t)base->Eip;
         uintptr_t ebp = base->Ebp;
         while (n < max && n < 64)
@@ -279,7 +279,7 @@ namespace CrashCapture
                 break;
             ebp = nextEbp;
         }
-#    endif
+    #endif
         return n;
     }
 
@@ -312,7 +312,7 @@ namespace CrashCapture
 
     static void ThStoreCtx(ThSnap* t, CONTEXT* cc)
     {
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         t->pc = (uintptr_t)cc->Rip;
         t->gr[0] = cc->Rax;
         t->gr[1] = cc->Rbx;
@@ -330,7 +330,7 @@ namespace CrashCapture
         t->gr[13] = cc->R15;
         t->gr[14] = cc->Rbp;
         t->gr[15] = cc->Rsp;
-#    else
+    #else
         t->pc = (uintptr_t)cc->Eip;
         t->gr[0] = cc->Eax;
         t->gr[1] = cc->Ebx;
@@ -340,7 +340,7 @@ namespace CrashCapture
         t->gr[5] = cc->Edi;
         t->gr[6] = cc->Esp;
         t->gr[7] = cc->Ebp;
-#    endif
+    #endif
         uintptr_t pcs[kThFrames];
         t->nframes = Platform::Backtrace(cc, pcs, kThFrames);
         for (int i = 0; i < t->nframes; ++i)
@@ -464,7 +464,7 @@ namespace CrashCapture
                 Log::F("  <%s>\n\n", t.fail == TH_NOACCESS ? "no access" : t.fail == TH_NOSUSPEND ? "suspend failed" : "context unavailable");
                 continue;
             }
-#    if defined(CC_X64)
+    #if defined(CC_X64)
             static const char* const rn[16] = { "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "r8 ", "r9 ",
                                                 "r10", "r11", "r12", "r13", "r14", "r15", "rbp", "rsp" };
             for (int r = 0; r < 16; r += 4)
@@ -473,14 +473,14 @@ namespace CrashCapture
                     "  %s=%016llx %s=%016llx %s=%016llx %s=%016llx\n", rn[r], (unsigned long long)t.gr[r], rn[r + 1], (unsigned long long)t.gr[r + 1],
                     rn[r + 2], (unsigned long long)t.gr[r + 2], rn[r + 3], (unsigned long long)t.gr[r + 3]);
             }
-#    else
+    #else
             Log::F(
                 "  eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx\n", (unsigned long)t.gr[0], (unsigned long)t.gr[1], (unsigned long)t.gr[2],
                 (unsigned long)t.gr[3]);
             Log::F(
                 "  esi=%08lx edi=%08lx esp=%08lx ebp=%08lx\n", (unsigned long)t.gr[4], (unsigned long)t.gr[5], (unsigned long)t.gr[6],
                 (unsigned long)t.gr[7]);
-#    endif
+    #endif
             FormatAddress(t.pc, buf, sizeof(buf));
             Log::F("  pc  %s\n", buf);
             for (int f = 0; f < t.nframes; ++f)
@@ -867,11 +867,11 @@ namespace CrashCapture
             ctx.ContextFlags = CONTEXT_FULL;
             if (GetThreadContext(th, &ctx))
             {
-#    if defined(CC_X64)
+    #if defined(CC_X64)
                 uintptr_t pc = (uintptr_t)ctx.Rip;
-#    else
+    #else
                 uintptr_t pc = (uintptr_t)ctx.Eip;
-#    endif
+    #endif
                 uintptr_t pcs[12];
                 int n = Platform::Backtrace(&ctx, pcs, 12);
                 HangMap::Capture(pc, pcs, n);
@@ -903,11 +903,11 @@ namespace CrashCapture
         if (!vctx)
             return 0;
         CONTEXT* c = (CONTEXT*)vctx;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         return (uintptr_t)c->Rip;
-#    else
+    #else
         return (uintptr_t)c->Eip;
-#    endif
+    #endif
     }
 
     // --------- windows-symbols (dbghelp) ---
@@ -1084,11 +1084,11 @@ namespace CrashCapture
                             memset(&c, 0, sizeof(c));
                             c.ContextFlags = CONTEXT_CONTROL;
                             if (GetThreadContext(th, &c))
-#    if defined(CC_X64)
+    #if defined(CC_X64)
                                 t.pc = (uintptr_t)c.Rip;
-#    else
+    #else
                                 t.pc = (uintptr_t)c.Eip;
-#    endif
+    #endif
                             ResumeThread(th);
                         }
                         CloseHandle(th);

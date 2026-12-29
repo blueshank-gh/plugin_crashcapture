@@ -12,10 +12,10 @@
 #include <string.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    include <windows.h>
+    #define WIN32_LEAN_AND_MEAN
+    #include <windows.h>
 #else
-#    include <time.h>
+    #include <time.h>
 #endif
 
 namespace CrashCapture
@@ -242,7 +242,7 @@ namespace CrashCapture
         SIGNON_NONE = 0,
         SIGNON_FULL = 6
     };
-#    if defined(CC_X64)
+    #if defined(CC_X64)
     static int g_signonOff = 0x14C;
     typedef char (*Fn_setsignon)(void* self, int64_t state, uint32_t spawn);
 
@@ -262,10 +262,10 @@ namespace CrashCapture
         }
         return 0x14C;
     }
-#    else
+    #else
     static const int g_signonOff = 0x130;
     typedef char(__fastcall* Fn_setsignon)(void* self, void* edx, int state, int spawn);
-#    endif
+    #endif
     static Fn_setsignon o_setsignon = 0;
     static void* g_setsignonTarget = 0;
     static bool g_signonHooked = false;
@@ -282,21 +282,21 @@ namespace CrashCapture
         }
     }
 
-#    if defined(CC_X64)
+    #if defined(CC_X64)
     static char h_setsignon(void* self, int64_t state, uint32_t spawn)
     {
         char r = o_setsignon(self, state, spawn);
         NoteSignon(self);
         return r;
     }
-#    else
+    #else
     static char __fastcall h_setsignon(void* self, void* edx, int state, int spawn)
     {
         char r = o_setsignon(self, edx, state, spawn);
         NoteSignon(self);
         return r;
     }
-#    endif
+    #endif
 #endif
 
     int Engine::IsLoading()
@@ -352,10 +352,10 @@ namespace CrashCapture
         if (!g_signonHooked)
         {
             uintptr_t a = Sig::Get("client.setsignon");
-#    if defined(CC_X64)
+    #if defined(CC_X64)
             if (a)
                 g_signonOff = DiscoverSignonOffset(a);
-#    endif
+    #endif
             bool ok = a && Hook::Install((void*)a, (void*)h_setsignon, (void**)&o_setsignon);
             if (ok)
             {

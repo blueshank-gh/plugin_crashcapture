@@ -7,39 +7,39 @@
 #include <atomic>
 
 #if defined(_WIN32)
-#    define CC_WINDOWS 1
+    #define CC_WINDOWS 1
 #elif defined(__linux__)
-#    define CC_LINUX 1
+    #define CC_LINUX 1
 #endif
 
 #if defined(__x86_64__) || defined(_M_X64)
-#    define CC_X64 1
-#    define CC_ARCH "x64"
+    #define CC_X64 1
+    #define CC_ARCH "x64"
 #elif defined(__i386__) || defined(_M_IX86)
-#    define CC_X86 1
-#    define CC_ARCH "x86"
+    #define CC_X86 1
+    #define CC_ARCH "x86"
 #endif
 
 #if defined(CC_WINDOWS)
-#    define CC_OS "windows"
+    #define CC_OS "windows"
 #else
-#    define CC_OS "linux"
+    #define CC_OS "linux"
 #endif
 
 #if defined(DEBUG) || defined(_DEBUG)
-#    define CC_CONFIG "debug"
+    #define CC_CONFIG "debug"
 #else
-#    define CC_CONFIG "release"
+    #define CC_CONFIG "release"
 #endif
 
 // INTERFACE_PLUGIN -> server plugin (IGMODSERVERPLUGINCALLBACKS004), gets GameFrame.
 // INTERFACE_PRELOAD -> client preload (version/winmm/winhttp/wininet mimic / .so), crash-only.
 #ifdef INTERFACE_PLUGIN
-#    define CC_SERVER 1
-#    define CC_SIDE "server"
+    #define CC_SERVER 1
+    #define CC_SIDE "server"
 #else
-#    define CC_CLIENT 1
-#    define CC_SIDE "client"
+    #define CC_CLIENT 1
+    #define CC_SIDE "client"
 #endif
 
 #define CC_VERSION "1.5.9"

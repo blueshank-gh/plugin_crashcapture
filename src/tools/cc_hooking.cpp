@@ -6,10 +6,10 @@
 #include <string.h>
 
 #if defined(CC_WINDOWS)
-#    include <windows.h>
+    #include <windows.h>
 #else
-#    include <sys/mman.h>
-#    include <unistd.h>
+    #include <sys/mman.h>
+    #include <unistd.h>
 #endif
 
 namespace CrashCapture

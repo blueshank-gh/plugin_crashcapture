@@ -11,24 +11,24 @@
 #include <stdint.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    include <windows.h>
-#    include <intrin.h>
+    #define WIN32_LEAN_AND_MEAN
+    #include <windows.h>
+    #include <intrin.h>
 #else
-#    include <time.h>
-#    include <cpuid.h>
-#    include <x86intrin.h>
+    #include <time.h>
+    #include <cpuid.h>
+    #include <x86intrin.h>
 #endif
 
 // MSVC x86 passes `this` in ecx for member functions, every other target we build takes it as a normal leading argument.
 #if defined(CC_WINDOWS) && defined(CC_X86)
-#    define CC_MEMBER __fastcall
-#    define CC_EDX void *edx,
-#    define CC_EDXARG NULL,
+    #define CC_MEMBER __fastcall
+    #define CC_EDX void *edx,
+    #define CC_EDXARG NULL,
 #else
-#    define CC_MEMBER
-#    define CC_EDX
-#    define CC_EDXARG
+    #define CC_MEMBER
+    #define CC_EDX
+    #define CC_EDXARG
 #endif
 
 namespace CrashCapture
@@ -991,11 +991,11 @@ namespace CrashCapture
 #if defined(CC_LINUX) && defined(CC_X86)
         "55 89 E5 57 56 53 83 EC 5C A1 ?? ?? ?? ?? 8B 75 ?? 85 C0";
 #elif defined(CC_LINUX) && defined(CC_X64)
-#    ifdef INTERFACE_PLUGIN
+    #ifdef INTERFACE_PLUGIN
         "55 48 89 E5 41 57 41 56 49 89 FE 41 55 41 54 53 48 83 EC 78 4C 8B 25";
-#    else
+    #else
         "55 48 89 E5 41 57 41 56 41 55 49 89 FD 41 54 53 48 83 EC 78 48 8B 05";
-#    endif
+    #endif
 #elif defined(CC_WINDOWS) && defined(CC_X86)
         "55 8B EC 8B 0D ?? ?? ?? ?? 83 EC 3C 85 C9 0F 84 ?? ?? ?? ?? 8B 01 FF 90 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ?? 56";
 #else
@@ -1004,82 +1004,82 @@ namespace CrashCapture
 #endif
 
 #if defined(CC_LINUX) && defined(CC_X86)
-#    define CC_SIG_CALL_A                                                                                                                            \
+    #define CC_SIG_CALL_A                                                                                                                            \
         "55 89 E5 57 56 53 83 EC 2C 8B 15 ?? ?? ?? ?? 8B 5D 08 85 D2 0F 95 C0 89 C6 0F 85 ?? ?? ?? ?? "                                              \
         "E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 45 0C C7 04 24 ?? ?? ?? ?? 89 44 24 04 E8"
-#    define CC_SIG_CALL_B                                                                                                                            \
+    #define CC_SIG_CALL_B                                                                                                                            \
         "55 89 E5 57 56 53 83 EC 2C 8B 15 ?? ?? ?? ?? 8B 5D 08 85 D2 0F 95 C0 89 C6 0F 85 ?? ?? ?? ?? "                                              \
         "E8 ?? ?? ?? ?? 84 C0 75 ?? A1 ?? ?? ?? ?? 8B 4D 0C 8B 10 89 04 24 89 4C 24 04 FF 92"
-#    define CC_SIG_CALLARGS_A                                                                                                                        \
+    #define CC_SIG_CALLARGS_A                                                                                                                        \
         "55 89 E5 57 56 53 83 EC 2C 8B 15 ?? ?? ?? ?? 85 D2 0F 95 C0 89 C6 0F 85 ?? ?? ?? ?? "                                                       \
         "E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 45 0C C7 04 24 ?? ?? ?? ?? 89 44 24 04 E8"
-#    define CC_SIG_CALLARGS_B                                                                                                                        \
+    #define CC_SIG_CALLARGS_B                                                                                                                        \
         "55 89 E5 57 56 53 83 EC 2C 8B 15 ?? ?? ?? ?? 85 D2 0F 95 C0 89 C6 0F 85 ?? ?? ?? ?? "                                                       \
         "E8 ?? ?? ?? ?? 84 C0 75 ?? A1 ?? ?? ?? ?? 8B 4D 0C 8B 10 89 04 24 89 4C 24 04 FF 92"
-#    define CC_SIG_CALLFINISH                                                                                                                        \
+    #define CC_SIG_CALLFINISH                                                                                                                        \
         "55 89 E5 56 53 83 EC 20 8B 15 ?? ?? ?? ?? 85 D2 0F 95 C0 89 C6 0F 85 ?? ?? ?? ?? "                                                          \
         "A1 ?? ?? ?? ?? 8B 4D 0C 8B 10 89 04 24 83 C1 02 89 4C 24 04 FF 92 08 01 00 00"
-#    define CC_SIG_CALLFINISHBOOL "55 89 E5 57 56 53 83 EC 2C 8B 15 ?? ?? ?? ?? 8B 5D 10 85 D2 0F 95 C0 89 C6 0F 85"
-#    define CC_SIG_CALLRETURNS                                                                                                                       \
+    #define CC_SIG_CALLFINISHBOOL "55 89 E5 57 56 53 83 EC 2C 8B 15 ?? ?? ?? ?? 8B 5D 10 85 D2 0F 95 C0 89 C6 0F 85"
+    #define CC_SIG_CALLRETURNS                                                                                                                       \
         "55 89 E5 56 53 83 EC 20 8B 15 ?? ?? ?? ?? 85 D2 0F 95 C0 89 C6 0F 85 ?? ?? ?? ?? "                                                          \
         "A1 ?? ?? ?? ?? 8B 4D 10 8B 5D 0C 8B 10 89 04 24 89 4C 24 08 8D 4B 02 89 4C 24 04 FF 92 00 01 00 00"
-#    define CC_SIG_TIMER                                                                                                                             \
+    #define CC_SIG_TIMER                                                                                                                             \
         "55 89 E5 53 83 EC 14 A1 ?? ?? ?? ?? 8B 4D 08 8B 10 89 04 24 89 4C 24 04 FF 92 94 00 00 00 "                                                 \
         "80 3D ?? ?? ?? ?? 00 0F 85"
-#    define CC_SIG_PROTECTED "55 89 E5 57 56 53 83 EC 7C 8B 15 ?? ?? ?? ?? 8B 45 14 8B 5D 08 8B 7D 0C 85 D2 0F 95 45 97"
-#    ifdef INTERFACE_PLUGIN
-#        define CC_SIG_NETMSG "55 89 E5 57 56 53 81 EC 7C 10 00 00 8B 45 10 8B 7D 14 89 85 94 EF FF FF"
-#    else
-#        define CC_SIG_NETMSG "55 89 E5 57 56 53 83 EC 6C 8B 5D 0C 8B 43 08 89 C2 89 45 A0 8B 43 0C 29"
-#    endif
+    #define CC_SIG_PROTECTED "55 89 E5 57 56 53 83 EC 7C 8B 15 ?? ?? ?? ?? 8B 45 14 8B 5D 08 8B 7D 0C 85 D2 0F 95 45 97"
+    #ifdef INTERFACE_PLUGIN
+        #define CC_SIG_NETMSG "55 89 E5 57 56 53 81 EC 7C 10 00 00 8B 45 10 8B 7D 14 89 85 94 EF FF FF"
+    #else
+        #define CC_SIG_NETMSG "55 89 E5 57 56 53 83 EC 6C 8B 5D 0C 8B 43 08 89 C2 89 45 A0 8B 43 0C 29"
+    #endif
 #elif defined(CC_LINUX) && defined(CC_X64)
-#    define CC_SIG_CALL_A                                                                                                                            \
+    #define CC_SIG_CALL_A                                                                                                                            \
         "55 48 89 E5 41 57 41 56 49 89 F6 41 55 41 54 49 89 FC 53 48 83 EC 08 48 8B 1D ?? ?? ?? ?? "                                                 \
         "8B 93 0C 10 00 00 85 D2 41 0F 95 C5 0F 85 ?? ?? ?? ?? E8"
-#    define CC_SIG_CALL_B                                                                                                                            \
+    #define CC_SIG_CALL_B                                                                                                                            \
         "55 48 89 E5 41 57 41 56 41 89 F6 41 55 41 54 49 89 FC 53 48 83 EC 08 48 8B 1D ?? ?? ?? ?? "                                                 \
         "8B 93 0C 10 00 00 85 D2 41 0F 95 C5 0F 85 ?? ?? ?? ?? E8"
-#    define CC_SIG_CALLARGS_A                                                                                                                        \
+    #define CC_SIG_CALLARGS_A                                                                                                                        \
         "55 48 89 E5 41 57 49 89 F7 41 56 41 55 49 89 FD 41 54 53 48 83 EC 18 48 8B 1D ?? ?? ?? ?? "                                                 \
         "8B 93 0C 10 00 00 85 D2 41 0F 95 C6 0F 85"
-#    define CC_SIG_CALLARGS_B                                                                                                                        \
+    #define CC_SIG_CALLARGS_B                                                                                                                        \
         "55 48 89 E5 41 57 41 89 F7 41 56 41 55 49 89 FD 41 54 53 48 83 EC 18 48 8B 1D ?? ?? ?? ?? "                                                 \
         "8B 93 0C 10 00 00 85 D2 41 0F 95 C6 0F 85"
-#    define CC_SIG_CALLFINISH                                                                                                                        \
+    #define CC_SIG_CALLFINISH                                                                                                                        \
         "55 48 89 E5 41 56 41 55 41 54 41 89 F4 53 48 8B 1D ?? ?? ?? ?? 8B 93 0C 10 00 00 85 D2 "                                                    \
         "41 0F 95 C5 0F 85 ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 41 8D 74 24 02 48 8B 38 48 8B 07 FF 90 10 02 00 00"
-#    define CC_SIG_CALLFINISHBOOL "55 48 89 E5 41 57 41 89 F7 41 56 41 55 41 54 41 89 D4 53 48 83 EC 08 48"
-#    define CC_SIG_CALLRETURNS                                                                                                                       \
+    #define CC_SIG_CALLFINISHBOOL "55 48 89 E5 41 57 41 89 F7 41 56 41 55 41 54 41 89 D4 53 48 83 EC 08 48"
+    #define CC_SIG_CALLRETURNS                                                                                                                       \
         "55 48 89 E5 41 57 41 56 41 89 D6 41 55 41 54 41 89 F4 53 48 83 EC 08 48 8B 1D ?? ?? ?? ?? "                                                 \
         "8B 93 0C 10 00 00 85 D2"
-#    define CC_SIG_TIMER "55 89 F9 48 89 E5 41 56 41 55 49 89 D5 41 54 49 89 F4 89 CE 53 48 8B 1D ?? ?? ?? ??"
-#    define CC_SIG_PROTECTED                                                                                                                         \
+    #define CC_SIG_TIMER "55 89 F9 48 89 E5 41 56 41 55 49 89 D5 41 54 49 89 F4 89 CE 53 48 8B 1D ?? ?? ?? ??"
+    #define CC_SIG_PROTECTED                                                                                                                         \
         "55 48 89 E5 41 57 41 56 41 89 F6 41 55 41 54 53 48 89 FB 48 83 EC 58 89 55 8C "                                                             \
         "4C 8B 2D ?? ?? ?? ?? 89 4D 88 41 8B 95 0C 10 00 00"
-#    ifdef INTERFACE_PLUGIN
-#        define CC_SIG_NETMSG "55 48 89 E5 41 57 41 56 41 55 49 89 CD 41 54 53 48 81 EC A8 10 00 00 64"
-#    else
-#        define CC_SIG_NETMSG "55 48 89 F7 48 89 E5 41 57 41 56 41 55 41 54 53 48 81 EC 98 00 00 00 44"
-#    endif
+    #ifdef INTERFACE_PLUGIN
+        #define CC_SIG_NETMSG "55 48 89 E5 41 57 41 56 41 55 49 89 CD 41 54 53 48 81 EC A8 10 00 00 64"
+    #else
+        #define CC_SIG_NETMSG "55 48 89 F7 48 89 E5 41 57 41 56 41 55 41 54 53 48 81 EC 98 00 00 00 44"
+    #endif
 #else
-#    define CC_SIG_CALL_A NULL
-#    define CC_SIG_CALL_B NULL
-#    define CC_SIG_CALLARGS_A NULL
-#    define CC_SIG_CALLARGS_B NULL
-#    define CC_SIG_CALLFINISH NULL
-#    define CC_SIG_CALLFINISHBOOL NULL
-#    define CC_SIG_CALLRETURNS NULL
-#    define CC_SIG_TIMER NULL
-#    define CC_SIG_PROTECTED NULL
-#    define CC_SIG_NETMSG NULL
+    #define CC_SIG_CALL_A NULL
+    #define CC_SIG_CALL_B NULL
+    #define CC_SIG_CALLARGS_A NULL
+    #define CC_SIG_CALLARGS_B NULL
+    #define CC_SIG_CALLFINISH NULL
+    #define CC_SIG_CALLFINISHBOOL NULL
+    #define CC_SIG_CALLRETURNS NULL
+    #define CC_SIG_TIMER NULL
+    #define CC_SIG_PROTECTED NULL
+    #define CC_SIG_NETMSG NULL
 #endif
 
 #ifdef INTERFACE_PLUGIN
     static const char* kGameModule = "server";
-#    define CC_NET_MARKER "NetMessage(read_sv)"
+    #define CC_NET_MARKER "NetMessage(read_sv)"
 #else
     static const char* kGameModule = "client";
-#    define CC_NET_MARKER "NetMessage(read_cl)"
+    #define CC_NET_MARKER "NetMessage(read_cl)"
 #endif
 
     static Anchor g_anchors[] = {

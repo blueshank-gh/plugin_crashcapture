@@ -10,14 +10,14 @@
 #include <string.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
 #else
-#    include <pthread.h>
-#    include <unistd.h>
-#    include <time.h>
-#    include <sys/syscall.h>
+    #include <pthread.h>
+    #include <unistd.h>
+    #include <time.h>
+    #include <sys/syscall.h>
 #endif
 
 namespace CrashCapture
@@ -73,11 +73,11 @@ namespace CrashCapture
 #endif
 
 #if defined(CC_CLIENT)
-#    if defined(CC_WINDOWS)
+    #if defined(CC_WINDOWS)
             char abdir[1024] = { 0 };
             if (!GetFullPathNameA(Cfg().dir, sizeof(abdir), abdir, NULL))
                 snprintf(abdir, sizeof(abdir), "%s", Cfg().dir);
-#    else
+    #else
             char abdir[1024] = { 0 };
             {
                 char cwd[1024] = { 0 };
@@ -86,7 +86,7 @@ namespace CrashCapture
                 else
                     snprintf(abdir, sizeof(abdir), "%s", Cfg().dir);
             }
-#    endif
+    #endif
             Log::F(
                 "[Crash Capture] v" CC_VERSION " " CC_OS "/" CC_ARCH "/" CC_CONFIG "/" CC_SIDE " - " __TIME__ " " __DATE__ "\nreports -> %s\n",
                 abdir);

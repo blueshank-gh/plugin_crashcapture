@@ -18,14 +18,14 @@
 #include <signal.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
 #else
-#    include <dlfcn.h>
-#    include <fcntl.h>
-#    include <pthread.h>
-#    include <unistd.h>
+    #include <dlfcn.h>
+    #include <fcntl.h>
+    #include <pthread.h>
+    #include <unistd.h>
 #endif
 
 using GarrysMod::Lua::ILuaInterface;

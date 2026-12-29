@@ -8,14 +8,14 @@
 #include <string.h>
 
 #if defined(CC_WINDOWS)
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
-#    include <winternl.h>
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
+    #include <winternl.h>
 #else
-#    include <unistd.h>
-#    include <fcntl.h>
-#    include <sys/mman.h>
+    #include <unistd.h>
+    #include <fcntl.h>
+    #include <sys/mman.h>
 #endif
 
 namespace CrashCapture
@@ -66,11 +66,11 @@ namespace CrashCapture
     {
         g_moduleCount = 0;
 
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         PPEB peb = (PPEB)__readgsqword(0x60);
-#    else
+    #else
         PPEB peb = (PPEB)__readfsdword(0x30);
-#    endif
+    #endif
         if (!peb || !peb->Ldr)
             return 0;
 

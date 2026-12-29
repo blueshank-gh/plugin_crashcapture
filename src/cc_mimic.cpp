@@ -9,12 +9,12 @@
 
 #if defined(INTERFACE_PRELOAD) && defined(CC_WINDOWS)
 
-#    define WIN32_LEAN_AND_MEAN
-#    define NOMINMAX
-#    include <windows.h>
+    #define WIN32_LEAN_AND_MEAN
+    #define NOMINMAX
+    #include <windows.h>
 
-#    pragma section(".ccpx", read, execute)
-#    pragma comment(linker, "/SECTION:.ccpx,RWE")
+    #pragma section(".ccpx", read, execute)
+    #pragma comment(linker, "/SECTION:.ccpx,RWE")
 
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
@@ -29,11 +29,11 @@ enum
 static const char* const kPxDll[4] = { "version.dll", "winmm.dll", "winhttp.dll", "wininet.dll" };
 static const unsigned kPxMask[4] = { PX_VERSION, PX_WINMM, PX_WINHTTP, PX_WININET };
 
-#    pragma pack(push, 1)
+    #pragma pack(push, 1)
 
 struct PxThunk
 {
-#    ifdef _WIN64
+    #ifdef _WIN64
     unsigned char head[7];
     unsigned char pad0[3];
     unsigned char jump[6];
@@ -41,7 +41,7 @@ struct PxThunk
     const char* name;
     unsigned int mask;
     unsigned char pad1[12];
-#    else
+    #else
     unsigned char head[5];
     unsigned char popEdx;
     unsigned char subEdx[3];
@@ -51,28 +51,28 @@ struct PxThunk
     const char* name;
     unsigned int mask;
     unsigned char pad1[4];
-#    endif
+    #endif
 };
 
 struct PxResolve
 {
-#    ifdef _WIN64
+    #ifdef _WIN64
     unsigned char head[40];
     unsigned char jump[2];
     void* fn;
     unsigned char call[6];
     unsigned char tail[39];
     unsigned char pad[1];
-#    else
+    #else
     unsigned char head[5];
     unsigned char movEax;
     void* fn;
     unsigned char tail[11];
     unsigned char pad[11];
-#    endif
+    #endif
 };
 
-#    pragma pack(pop)
+    #pragma pack(pop)
 
 extern "C" void* PxResolveC(PxThunk* thunk);
 
@@ -81,7 +81,7 @@ extern "C" void* PxNull()
     return NULL;
 }
 
-#    ifdef _WIN64
+    #ifdef _WIN64
 extern "C" __declspec(allocate(".ccpx")) __declspec(align(16)) PxResolve g_pxResolve = {
     { 0x51, 0x52, 0x41, 0x50, 0x41, 0x51, 0x48, 0x81, 0xEC, 0x68, 0,    0,    0,    0xF3, 0x0F, 0x7F, 0x44, 0x24, 0x20, 0xF3,
       0x0F, 0x7F, 0x4C, 0x24, 0x30, 0xF3, 0x0F, 0x7F, 0x54, 0x24, 0x40, 0xF3, 0x0F, 0x7F, 0x5C, 0x24, 0x50, 0x4C, 0x89, 0xD1 },
@@ -92,7 +92,7 @@ extern "C" __declspec(allocate(".ccpx")) __declspec(align(16)) PxResolve g_pxRes
       0x6F, 0x5C, 0x24, 0x50, 0x48, 0x81, 0xC4, 0x68, 0,    0,    0,    0x41, 0x59, 0x41, 0x58, 0x5A, 0x59, 0xFF, 0xE0 },
     { 0xCC }
 };
-#    else
+    #else
 extern "C" __declspec(allocate(".ccpx")) __declspec(align(16)) PxResolve g_pxResolve = {
     { 0x50, 0x51, 0x8B, 0xC2, 0x50 },
     0xB8,
@@ -100,7 +100,7 @@ extern "C" __declspec(allocate(".ccpx")) __declspec(align(16)) PxResolve g_pxRes
     { 0xFF, 0xD0, 0x83, 0xC4, 0x04, 0x8B, 0xD0, 0x59, 0x58, 0xFF, 0xE2 },
     { 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC }
 };
-#    endif
+    #endif
 
 static int PxOwnIndex()
 {
@@ -176,32 +176,32 @@ extern "C" void* PxResolveC(PxThunk* thunk)
     return target;
 }
 
-#    ifdef _WIN64
-#        define PX_SYMBOL(name) "cc_px_" #name
-#    else
-#        define PX_SYMBOL(name) "_cc_px_" #name
-#    endif
+    #ifdef _WIN64
+        #define PX_SYMBOL(name) "cc_px_" #name
+    #else
+        #define PX_SYMBOL(name) "_cc_px_" #name
+    #endif
 
-#    define PX_EXPORT(name) __pragma(comment(linker, "/EXPORT:" #name "=" PX_SYMBOL(name) ",PRIVATE"))
+    #define PX_EXPORT(name) __pragma(comment(linker, "/EXPORT:" #name "=" PX_SYMBOL(name) ",PRIVATE"))
 
-#    ifdef _WIN64
-#        define PX_INIT(name, mask)                                                                                                                  \
+    #ifdef _WIN64
+        #define PX_INIT(name, mask)                                                                                                                  \
             { { 0x4C, 0x8D, 0x15, 0xF9, 0xFF, 0xFF, 0xFF }, { 0x90, 0x90, 0x90 }, { 0xFF, 0x25, 0, 0, 0, 0 }, (void*)&g_pxResolve, name, mask, { 0 } }
-#    else
-#        define PX_INIT(name, mask)                                                                                                                  \
+    #else
+        #define PX_INIT(name, mask)                                                                                                                  \
             { { 0xE8, 0, 0, 0, 0 }, 0x5A, { 0x83, 0xEA, 0x05 }, 0x90, { 0xFF, 0xA2, 0x10, 0, 0, 0 }, (void*)&g_pxResolve, name, mask, { 0 } }
-#    endif
+    #endif
 
-#    define PX_THUNK(name, mask)                                                                                                                     \
+    #define PX_THUNK(name, mask)                                                                                                                     \
         extern "C" __declspec(allocate(".ccpx")) __declspec(align(16)) PxThunk cc_px_##name = PX_INIT(#name, mask);                                  \
         PX_EXPORT(name)
 
-#    include "cc_mimic_exports.h"
+    #include "cc_mimic_exports.h"
 CC_MIMIC_EXPORTS(PX_THUNK)
 
-#    ifndef _WIN64
-// x86 link.exe drops one leading underscore from an export name
-#        pragma comment(linker, "/EXPORT:__GetFileExtensionFromUrl=_cc_px__GetFileExtensionFromUrl,PRIVATE")
-#    endif
+    #ifndef _WIN64
+        // x86 link.exe drops one leading underscore from an export name
+        #pragma comment(linker, "/EXPORT:__GetFileExtensionFromUrl=_cc_px__GetFileExtensionFromUrl,PRIVATE")
+    #endif
 
 #endif // INTERFACE_PRELOAD && CC_WINDOWS

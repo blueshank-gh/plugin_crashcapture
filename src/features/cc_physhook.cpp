@@ -5,29 +5,29 @@
 
 #if defined(CC_LINUX)
 
-#    include "tools/cc_hooking.h"
-#    include "tools/cc_signature.h"
-#    include "features/cc_physrecover.h"
-#    include "features/cc_physpatch.h"
-#    include <string.h>
-#    include <time.h>
-#    include <stdint.h>
+    #include "tools/cc_hooking.h"
+    #include "tools/cc_signature.h"
+    #include "features/cc_physrecover.h"
+    #include "features/cc_physpatch.h"
+    #include <string.h>
+    #include <time.h>
+    #include <stdint.h>
 
 namespace CrashCapture
 {
     static const CCTarget kHookTargets[] = {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         CC_SIG("hook.update_exact", "vphysics", "55 66 0F EF C0 66 0F EF C9 89 E5 57 56 53 83 EC 6C 8B 5D 08 0F B6 43 15", CC_END),
         CC_SIG("hook.do_impact", "vphysics", "55 89 E5 57 56 53 83 EC 28 8B 7D 08 8B 77 28 8B", CC_END),
         CC_SIG("hook.simulate_time_events", "vphysics", "55 89 E5 57 56 53 83 EC 1C F2 0F 10 5D 14 8B 75", CC_END),
         CC_SIG("hook.simulate_time_event", "vphysics", "55 89 E5 56 8B 75 0C 53 8B 5D 08 83 EC 08 8B 46", CC_END),
         CC_SIG("hook.psi_time_event", "vphysics", "55 66 0F EF C0 89 E5 57 56 53 83 EC 0C 8B 5D 0C 8B 75 08", CC_END),
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
         CC_SIG("hook.update_exact", "vphysics", "55 48 89 E5 41 56 41 55 41 54 53 48 89 FB 48 83 EC 20 44 0F B6 77", CC_END),
         CC_SIG("hook.do_impact", "vphysics", "55 48 89 E5 41 56 41 55 49 89 FD 41 54 53 4C 8B 67", CC_END),
         CC_SIG("hook.simulate_time_events", "vphysics", "55 48 89 E5 41 56 66 49 0F 7E C6", CC_END),
         CC_SIG("hook.simulate_time_event", "vphysics", "55 48 89 E5 41 54 49 89 F4 53 48 89 FB 48 8B 7E", CC_END),
-#    endif
+    #endif
     };
 
     void Phys::Bind::Init()

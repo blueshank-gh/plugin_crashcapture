@@ -5,17 +5,17 @@
 
 #if defined(CC_LINUX)
 
-#    include "tools/cc_patch.h"
-#    include "tools/cc_signature.h"
-#    include "features/cc_physrecover.h"
-#    include <string.h>
-#    include <stdint.h>
-#    include <math.h>
+    #include "tools/cc_patch.h"
+    #include "tools/cc_signature.h"
+    #include "features/cc_physrecover.h"
+    #include <string.h>
+    #include <stdint.h>
+    #include <math.h>
 
 namespace CrashCapture
 {
     static const CCTarget kPatchTargets[] = {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         CC_SIG("patch.vhash_find", "vphysics", "55 89 E5 57 56 53 83 EC 0C 8B 7D 08 8B 5D 10 8B 4F 0C", CC_END),
         CC_SIG("patch.minlist_add_entry", "vphysics", "55 89 E5 57 56 53 83 EC 2C 8B 45 08 F3 0F 10 45 10 83 40 14 01", CC_END),
         CC_SIG(
@@ -32,7 +32,8 @@ namespace CrashCapture
             "patch.give_world_coords_at", "vphysics", "55 89 E5 8B 45 08 8B 55 0C 0F B7 00 C1 E0 04 03 02 89 45 0C 8B 42 08 89 45 08 5D E9", CC_END),
         CC_SIG("patch.edge_next_table", "vphysics", "00 00 00 00 04 00 00 00 04 00 00 00 F8 FF FF FF", CC_END),
         CC_SIG("patch.mindist_dispatch", "vphysics", "F2 0F 11 44 24 04 E8 ?? ?? ?? ?? 58 8B 07 5A 53 57 FF 50 08", CC_END),
-#    elif defined(CC_X64)
+        CC_SIG("patch.delete_friction_distance", "vphysics", "55 89 E5 57 56 53 83 EC 28 8B 5D 0C 8B 75 08 8B 43 10", CC_END),
+    #elif defined(CC_X64)
         CC_SIG("patch.vhash_find", "vphysics", "5D C3 49 8B 44 24 08", CC_STEP(CC_STEP_ADD, -143, 0), CC_END),
         CC_SIG("patch.minlist_add_entry", "vphysics", "55 48 89 E5 41 57 41 56 49 89 F6 41 55 41 54 53 48 89 FB 48 83 EC 28 0F B7 57 02", CC_END),
         CC_SIG("patch.p_malloc", "vphysics", "48 8B 05 ?? ?? ?? ?? 55 89 FE 48 89 E5 5D 48 8B 00", CC_END),
@@ -40,7 +41,7 @@ namespace CrashCapture
             "patch.p_free", "vphysics",
             "48 8B 05 ?? ?? ?? ?? 55 48 89 FE 48 89 E5 5D 48 8B 38 48 8B 07 48 8B 40 10 FF E0 0F 1F 44 00 00 55 48 89 E5 53", CC_END),
         CC_SIG("patch.remove_minlist_elem", "vphysics", "4C 8B 47 08 89 F0 55 48 8D 04 40 48 89 E5 49 8D 04 C0 0F B7 50 06", CC_END),
-#    endif
+    #endif
     };
 
     // --- shared detour handlers (identical on x86 and x64) ---
@@ -53,13 +54,13 @@ namespace CrashCapture
     static Fn_remove_elem o_remove_elem = 0;
     static Fn_find_elem o_find_elem = 0;
 
-// --- gm.phys.mindist_dispatch_guard (PATCH_CALL), linux/x86 only ---
-// Replace the 8-byte dispatch window with an equivalent call into C:
-//     pop  edx               ; 5A      <- the displaced `pop edx`
-//     push ebx               ; 53      <- the displaced `push ebx`
-//     push edi               ; 57      <- the displaced `push edi`
-//     call GuardMindistDispatch        <- replaces `mov eax,[edi]` + `call [eax+8]`
-#    if defined(CC_X86)
+    // --- gm.phys.mindist_dispatch_guard (PATCH_CALL), linux/x86 only ---
+    // Replace the 8-byte dispatch window with an equivalent call into C:
+    //     pop  edx               ; 5A      <- the displaced `pop edx`
+    //     push ebx               ; 53      <- the displaced `push ebx`
+    //     push edi               ; 57      <- the displaced `push edi`
+    //     call GuardMindistDispatch        <- replaces `mov eax,[edi]` + `call [eax+8]`
+    #if defined(CC_X86)
     typedef void (*Fn_dispatch)(void*, void*);
     static uintptr_t g_dispImgLo = 0, g_dispImgHi = 0, g_dispExecLo = 0, g_dispExecHi = 0;
     static bool g_dispBoundsFailed = false;
@@ -141,15 +142,15 @@ namespace CrashCapture
     {
         CacheDispatchBoundsImpl();
     }
-#    else
+    #else
     void Phys::Patch::CacheDispatchBounds()
     {
     }
-#    endif
+    #endif
 
     // --- hull-manager guards (gm.phys.hull_reset_guard / gm.phys.hull_delete_guard) ---
 
-#    if defined(CC_X86)
+    #if defined(CC_X86)
     static const int kHullMinList = 0x20;
     static const int kHullElems = 0x24;
     static const int kHullFirst = 0x30;
@@ -303,21 +304,21 @@ namespace CrashCapture
             }
         }
     }
-#    endif
+    #endif
 
-#    if defined(CC_X86)
+    #if defined(CC_X86)
     static const int kRfcEnvOffset = 0xC; // IVP_Core->environment
     static const int kRfcEnvRead = 0x114; // env readable to current_time (+0x110)
     static const int kRfcCoreRead = 0x10;
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
     static const int kRfcEnvOffset = 0x10;
     static const int kRfcEnvRead = 0x178; // env->current_time at +0x170
     static const int kRfcCoreRead = 0x18;
-#    else
+    #else
     static const int kRfcEnvOffset = 0;
     static const int kRfcEnvRead = 0;
     static const int kRfcCoreRead = 0;
-#    endif
+    #endif
 
     // --- gm.phys.contact_stale_core (PATCH_DETOUR) ---
     static void h_rfc(void* core)
@@ -334,9 +335,285 @@ namespace CrashCapture
         Log::Debug("[CC-PATCH] reset_freeze_check_values skipped (stale core 0x%lx)\n", (unsigned long)(uintptr_t)core);
     }
 
+    #if defined(CC_X86)
+    // --- gm.phys.friction_remove_guard / gm.phys.friction_unlink_guard (PATCH_DETOUR) ---
+    static const int kFsHead = 0x20;
+    static const int kFsCount = 0x3E;
+    static const int kCpFs = 0x88;
+    static const int kCpSize = 0x90;
+    static const int kCpObj1 = 0x10;
+    static const int kCpObj2 = 0x24;
+    static const int kObjContactHead = 0x28;
+
+    typedef void (*Fn_remove_dist)(void*, void*);
+    static Fn_remove_dist o_remove_dist = 0;
+    typedef void (*Fn_unlink_cp)(void*, int);
+    static Fn_unlink_cp o_unlink_cp = 0;
+    typedef void (*Fn_delete_dist)(void*, void*);
+    static Fn_delete_dist g_deleteDist = 0;
+
+    static bool FrictionSystemVtableOk(uintptr_t fs)
+    {
+        CacheIvpBounds();
+        if (!g_vpImgLo)
+            return true; // fail open when bounds are unavailable
+        uintptr_t vt = *(uintptr_t*)fs;
+        return vt >= g_vpImgLo && vt < g_vpImgHi;
+    }
+
+    static bool FsContactPointOk(uintptr_t cp, uintptr_t fs)
+    {
+        if (!cp || (cp & 3))
+            return false;
+        if (!Mem::IsReadable((void*)cp, (size_t)(kCpFs + 4)))
+            return false;
+        return *(uintptr_t*)(cp + kCpFs) == fs;
+    }
+
+    static bool FsListHasCp(uintptr_t fs, uintptr_t cp)
+    {
+        uintptr_t cur = *(uintptr_t*)(fs + kFsHead);
+        uint16_t count = *(uint16_t*)(fs + kFsCount);
+        uint32_t limit = (uint32_t)count + 4;
+        if (limit < 16)
+            limit = 16;
+        if (limit > 1024)
+            limit = 1024;
+        for (uint32_t i = 0; i < limit; ++i)
+        {
+            if (cur == cp)
+                return true;
+            if (!FsContactPointOk(cur, fs))
+                return false;
+            uintptr_t nxt = *(uintptr_t*)cur;
+            if (!nxt || nxt == cur)
+                return false;
+            cur = nxt;
+        }
+        return false;
+    }
+
+    static void h_remove_dist(void* selfPtr, void* cpPtr)
+    {
+        uintptr_t fs = (uintptr_t)selfPtr;
+        uintptr_t cp = (uintptr_t)cpPtr;
+        if (!fs || (fs & 3) || !cp || (cp & 3) || !Mem::IsReadable((void*)fs, (size_t)(kFsCount + 2)) || !Mem::IsReadable((void*)cp, kCpSize)
+            || !FrictionSystemVtableOk(fs))
+        {
+            Log::Debug(
+                "[CC-PATCH] remove_dist_from_system skipped: unreadable friction system 0x%lx or contact point 0x%lx\n", (unsigned long)fs,
+                (unsigned long)cp);
+            return;
+        }
+        uintptr_t head = *(uintptr_t*)(fs + kFsHead);
+        uint16_t count = *(uint16_t*)(fs + kFsCount);
+        uintptr_t next = *(uintptr_t*)cp;
+        uintptr_t prev = *(uintptr_t*)(cp + 4);
+        bool prevOk = (prev == 0) ? (head == cp) : (FsContactPointOk(prev, fs) && *(uintptr_t*)prev == cp);
+        if (prevOk)
+        {
+            if (next && !FsContactPointOk(next, fs))
+            {
+                if (prev)
+                    *(uintptr_t*)prev = 0;
+                else
+                    *(uintptr_t*)(fs + kFsHead) = 0;
+                if (count)
+                    *(uint16_t*)(fs + kFsCount) = count - 1;
+                Log::Debug("[CC-PATCH] remove_dist_from_system: contact point 0x%lx had an unlinked successor, list truncated\n", (unsigned long)cp);
+                return;
+            }
+            if (prev)
+                *(uintptr_t*)prev = next;
+            else
+                *(uintptr_t*)(fs + kFsHead) = next;
+            if (next)
+                *(uintptr_t*)(next + 4) = prev;
+            if (count)
+                *(uint16_t*)(fs + kFsCount) = count - 1;
+            return;
+        }
+        uintptr_t p = 0, cur = head;
+        uint32_t limit = (uint32_t)count + 4;
+        if (limit < 16)
+            limit = 16;
+        if (limit > 1024)
+            limit = 1024;
+        for (uint32_t i = 0; i < limit; ++i)
+        {
+            if (cur == cp)
+            {
+                uintptr_t nxt = *(uintptr_t*)cp;
+                if (nxt && !FsContactPointOk(nxt, fs))
+                    nxt = 0;
+                if (p)
+                    *(uintptr_t*)p = nxt;
+                else
+                    *(uintptr_t*)(fs + kFsHead) = nxt;
+                if (nxt)
+                    *(uintptr_t*)(nxt + 4) = p;
+                if (count)
+                    *(uint16_t*)(fs + kFsCount) = count - 1;
+                return;
+            }
+            if (!FsContactPointOk(cur, fs))
+                break;
+            uintptr_t nxt = *(uintptr_t*)cur;
+            if (!nxt || nxt == cur || nxt == p)
+                break;
+            p = cur;
+            cur = nxt;
+        }
+        Log::Debug(
+            "[CC-PATCH] remove_dist_from_system skipped: contact point 0x%lx is not safely linked in friction system 0x%lx\n", (unsigned long)cp,
+            (unsigned long)fs);
+    }
+
+    static void h_unlink_cp(void* selfPtr, int arg)
+    {
+        if (!arg)
+        {
+            if (o_unlink_cp)
+                o_unlink_cp(selfPtr, arg);
+            return;
+        }
+        if (!g_deleteDist)
+            g_deleteDist = (Fn_delete_dist)Sig::Get("patch.delete_friction_distance");
+        uintptr_t obj = (uintptr_t)selfPtr;
+        if (!obj || !g_deleteDist)
+        {
+            if (o_unlink_cp)
+                o_unlink_cp(selfPtr, arg);
+            return;
+        }
+        for (int iter = 0; iter < 65536; ++iter)
+        {
+            if (!Mem::IsReadable((void*)(obj + kObjContactHead), 4))
+                return;
+            uintptr_t node = *(uintptr_t*)(obj + kObjContactHead);
+            if (!node)
+                return;
+            if (!Mem::IsReadable((void*)node, 16))
+            {
+                Log::Debug("[CC-PATCH] unlink_contact_points: unreadable contact node 0x%lx\n", (unsigned long)node);
+                *(uintptr_t*)(obj + kObjContactHead) = 0;
+                return;
+            }
+            int16_t selfOff = *(int16_t*)(node + 12);
+            uintptr_t cp = (uintptr_t)((intptr_t)node + (intptr_t)selfOff);
+            bool cpOk = cp && (cp & 3) == 0 && Mem::IsReadable((void*)cp, kCpSize) && (node == cp + 8 || node == cp + 0x1C)
+                && (*(uintptr_t*)(cp + kCpObj1) == obj || *(uintptr_t*)(cp + kCpObj2) == obj);
+            uintptr_t fs = cpOk ? *(uintptr_t*)(cp + kCpFs) : 0;
+            bool fsOk = fs && (fs & 3) == 0 && Mem::IsReadable((void*)fs, (size_t)(kFsCount + 2)) && FrictionSystemVtableOk(fs);
+            if (cpOk && fsOk && FsListHasCp(fs, cp))
+            {
+                uintptr_t nodeNext = *(uintptr_t*)node;
+                g_deleteDist((void*)fs, (void*)cp);
+                if (Mem::IsReadable((void*)fs, (size_t)(kFsCount + 2)) && *(uint16_t*)(fs + kFsCount) == 0 && FrictionSystemVtableOk(fs))
+                {
+                    uintptr_t vt = *(uintptr_t*)fs;
+                    ((void (*)(void*))(*(uintptr_t*)(vt + 0x20)))((void*)fs);
+                }
+                if (Mem::IsReadable((void*)(obj + kObjContactHead), 4) && *(uintptr_t*)(obj + kObjContactHead) == node)
+                {
+                    Log::Debug("[CC-PATCH] unlink_contact_points: contact node 0x%lx survived deletion\n", (unsigned long)node);
+                    *(uintptr_t*)(obj + kObjContactHead) = (nodeNext == node) ? 0 : nodeNext;
+                }
+                continue;
+            }
+            Log::Debug(
+                "[CC-PATCH] unlink_contact_points: detached stale contact node 0x%lx (cp=0x%lx fs=0x%lx)\n", (unsigned long)node, (unsigned long)cp,
+                (unsigned long)fs);
+            uintptr_t nxt = *(uintptr_t*)node;
+            *(uintptr_t*)(obj + kObjContactHead) = (nxt == node) ? 0 : nxt;
+        }
+        Log::Debug("[CC-PATCH] unlink_contact_points: node walk limit reached (object 0x%lx)\n", (unsigned long)obj);
+    }
+
+    // --- gm.phys.impact_null_cp (PATCH_DETOUR) ---
+    typedef void (*Fn_dio)(void*, void*, void*);
+    static Fn_dio o_dio = 0;
+
+    static void h_dio(void* mindist, void* obj1, void* obj2)
+    {
+        if (!mindist)
+            return;
+        uintptr_t m = (uintptr_t)mindist;
+        if (!Mem::IsReadable((void*)(m + 22), 1) || (*(uint8_t*)(m + 22) & 0x3C) != 0xC)
+        {
+            Log::Debug("[CC-PATCH] do_impact_of_two_objects skipped: mindist 0x%lx has no managed-friction synapse type\n", (unsigned long)m);
+            return;
+        }
+        if (!Phys::Recover::MindistObjectsLive(mindist) || Phys::Recover::MindistObjectsNaN(mindist))
+        {
+            Log::Debug("[CC-PATCH] do_impact_of_two_objects skipped: mindist 0x%lx references a stale or NaN-position object\n", (unsigned long)m);
+            return;
+        }
+        o_dio(mindist, obj1, obj2);
+    }
+
+        #if defined(CC_SERVER)
+    // --- server CPhysHinge / CPhysSlideConstraint NotifyVPhysicsStateChanged null object guard ---
+    static int GuardNotifyObjAsleep(void* obj)
+    {
+        if (!obj || !Mem::IsReadable(obj, sizeof(void*)))
+            return 0;
+        uintptr_t vt = *(uintptr_t*)obj;
+        if (!vt || !Mem::IsReadable((void*)(vt + 0x0C), sizeof(void*)))
+            return 0;
+        CacheIvpBounds();
+        if (g_vpImgLo)
+        {
+            if (vt < g_vpImgLo || vt > g_vpImgHi - 0x10)
+                return 0;
+            uintptr_t target = *(uintptr_t*)(vt + 0x0C);
+            if (target < g_vpExecLo || target >= g_vpExecHi)
+                return 0;
+            return ((int (*)(void*))target)(obj);
+        }
+        return ((int (*)(void*))(*(uintptr_t*)(vt + 0x0C)))(obj);
+    }
+        #endif
+    #endif
+
     // --- gm.phys.mindist_null_edge (PATCH_DETOUR) ---
+    static const int kPkMaxDepth = 64;
+    static const int kPkCheckDepth = 20;
+    static thread_local int g_pkDepth = 0;
+    static thread_local uintptr_t g_pkFrame[kPkMaxDepth];
+    static thread_local uintptr_t g_pkEdgeA[kPkMaxDepth];
+    static thread_local uintptr_t g_pkEdgeB[kPkMaxDepth];
+
     static int h_pk(void* mms, void* e1, void* e2, void* cA, void* cB)
     {
+        volatile int stackMark = 0;
+        uintptr_t here = (uintptr_t)&stackMark;
+        while (g_pkDepth > 0 && here >= g_pkFrame[g_pkDepth - 1])
+            --g_pkDepth; // an unwind skipped the matching decrement
+        if (e1 && e2)
+        {
+            uintptr_t a = (uintptr_t)e1;
+            uintptr_t b = (uintptr_t)e2;
+            if (g_pkDepth >= kPkCheckDepth)
+            {
+                for (int i = 0; i < g_pkDepth; ++i)
+                {
+                    if (g_pkEdgeA[i] == a && g_pkEdgeB[i] == b)
+                    {
+                        Log::Debug(
+                            "[CC-PATCH] p_minimize_PK skipped: edge pair 0x%lx/0x%lx already active at depth %d (mindist 0x%lx)\n", (unsigned long)a,
+                            (unsigned long)b, i, (unsigned long)(uintptr_t)mms);
+                        return 2; // IVP_MRC_ENDLESS_LOOP
+                    }
+                }
+            }
+            if (g_pkDepth >= kPkMaxDepth)
+            {
+                Log::Debug(
+                    "[CC-PATCH] p_minimize_PK skipped: recursion depth %d exceeded (mindist 0x%lx)\n", g_pkDepth, (unsigned long)(uintptr_t)mms);
+                return 2; // IVP_MRC_ENDLESS_LOOP
+            }
+        }
         if (mms)
         {
             void* mindist = NULL;
@@ -347,7 +624,15 @@ namespace CrashCapture
             }
         }
         if (e1 && e2)
-            return o_pk(mms, e1, e2, cA, cB);
+        {
+            g_pkFrame[g_pkDepth] = here;
+            g_pkEdgeA[g_pkDepth] = (uintptr_t)e1;
+            g_pkEdgeB[g_pkDepth] = (uintptr_t)e2;
+            ++g_pkDepth;
+            int result = o_pk(mms, e1, e2, cA, cB);
+            --g_pkDepth;
+            return result;
+        }
         Log::Debug("[CC-PATCH] p_minimize_PK skipped: null edge (mindist 0x%lx)\n", (unsigned long)(uintptr_t)mms);
         return 1; // converged, the retained mindist is stale
     }
@@ -491,17 +776,17 @@ namespace CrashCapture
     typedef int (*Fn_nei)(void*);
     static Fn_nei o_nei = 0;
 
-#    if defined(CC_X86)
+    #if defined(CC_X86)
     static const int kNeiSolverRead = 0x40;
     static const int kNeiMindist = 0x20; // IVP_Mindist_Event_Solver -> mindist
     static const int kNeiEvent = 0x38;   // -> out: scheduled event (null = none)
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
     static const int kNeiSolverRead = 0x40;
     static const int kNeiMindist = 0x10;
     static const int kNeiEvent = 0x30;
-#    else
+    #else
     static const int kNeiSolverRead = 0, kNeiMindist = 0, kNeiEvent = 0;
-#    endif
+    #endif
 
     static int h_nei(void* solver)
     {
@@ -570,19 +855,19 @@ namespace CrashCapture
     typedef void (*Fn_remove_coc)(void*, void*, void*);
     static Fn_remove_coc o_remove_coc = 0;
 
-#    if defined(CC_X86)
+    #if defined(CC_X86)
     static const int kCocCount = 0x1E;
     static const int kCocElems = 0x20;
     static const int kCocSimRead = 0x24;
     static const int kCocWrapRead = 0x14;
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
     static const int kCocCount = 0x3A;
     static const int kCocElems = 0x40;
     static const int kCocSimRead = 0x48;
     static const int kCocWrapRead = 0x28;
-#    else
+    #else
     static const int kCocCount = 0, kCocElems = 0, kCocSimRead = 0, kCocWrapRead = 0;
-#    endif
+    #endif
 
     struct CocArgs
     {
@@ -675,7 +960,7 @@ namespace CrashCapture
         return o_store_remove(hash, key, idx);
     }
 
-#    if defined(CC_X86)
+    #if defined(CC_X86)
     // --- gm.phys.watcher_stale_mindist (PATCH_DETOUR, x86 only) ---
     typedef void (*Fn_oow)(void*, void*);
     static Fn_oow o_oow_remove = 0;
@@ -722,11 +1007,11 @@ namespace CrashCapture
         }
         o_oow_remove(watcher, c);
     }
-#    endif
+    #endif
 
     // --- IVP_U_Min_List::add replacement (gm.phys.minlist_replace) ---
 
-#    if defined(CC_X86)
+    #if defined(CC_X86)
     static const int kMinListCap = 0, kMinListFree = 2, kMinListElems = 4;
     static const int kMinListMinVal = 8, kMinListFirstLong = 12;
     static const int kMinListFirstElement = 16, kMinListCounter = 20;
@@ -734,7 +1019,7 @@ namespace CrashCapture
     static const int kMinListElemLongNext = 0, kMinListElemLongPrev = 2;
     static const int kMinListElemNext = 4, kMinListElemPrev = 6;
     static const int kMinListElemValue = 8, kMinListElemElement = 12;
-#    else
+    #else
     static const int kMinListCap = 0, kMinListFree = 2, kMinListElems = 8;
     static const int kMinListMinVal = 16, kMinListFirstLong = 20;
     static const int kMinListFirstElement = 24, kMinListCounter = 28;
@@ -742,7 +1027,7 @@ namespace CrashCapture
     static const int kMinListElemLongNext = 0, kMinListElemLongPrev = 2;
     static const int kMinListElemNext = 4, kMinListElemPrev = 6;
     static const int kMinListElemValue = 8, kMinListElemElement = 16;
-#    endif
+    #endif
     static const uint16_t kMinListUnused = 0xFFFF;
     static const uint16_t kMinListLongUnused = 0xFFFE;
     static const uint32_t kMinListMaxAlloc = 0xFFFC;
@@ -932,7 +1217,7 @@ namespace CrashCapture
     }
 
     static const CCPatch kPhysPatches[] = {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         {
             "gm.phys.contact_stale_core",
             "gmod IVP teardown UAF",
@@ -1276,7 +1561,220 @@ namespace CrashCapture
             false, // hot_safe: reachable from the entity-delete/level-shutdown path, no live toggle
             false,
         },
-#    elif defined(CC_X64)
+        {
+            "gm.phys.friction_remove_guard",
+            "gmod IVP friction teardown corruption",
+            "unlink a contact point from its friction system by walking the list instead of trusting corrupt prev/next links",
+            CC_PATCH_DETOUR,
+            CC_SIG(
+                "patch.remove_dist", "vphysics", "55 89 E5 8B 45 0C 8B 4D 08 8B 50 04 8B 00 85 C0 74 03 89 50 04 85 D2 74 0F 89 02 66 83 69 3E 01",
+                CC_END),
+            0,
+            { 0x55, 0x89, 0xE5, 0x8B, 0x45, 0x0C, 0x8B, 0x4D, 0x08, 0x8B, 0x50, 0x04, 0x8B, 0x00, 0x85, 0xC0, 0x74, 0x03 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 0 },
+            18,
+            (void*)h_remove_dist,
+            (void**)&o_remove_dist,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.friction_unlink_guard",
+            "gmod IVP friction teardown UAF",
+            "skip delete_friction_distance and detach the list node when IVP_Real_Object::unlink_contact_points meets a stale contact point or "
+            "friction system",
+            CC_PATCH_DETOUR,
+            CC_SIG("patch.unlink_contact_points", "vphysics", "55 89 E5 57 56 53 83 EC 1C 8B 5D 08 8B 4D 0C 85 C9 75 2D E9", CC_END),
+            0,
+            { 0x55, 0x89, 0xE5, 0x57, 0x56, 0x53, 0x83, 0xEC, 0x1C, 0x8B, 0x5D, 0x08, 0x8B, 0x4D, 0x0C, 0x85, 0xC9, 0x75 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 0 },
+            18,
+            (void*)h_unlink_cp,
+            (void**)&o_unlink_cp,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.impact_null_cp",
+            "gmod IVP retained-mindist UAF",
+            "skip do_impact_of_two_objects when the mindist has no managed-friction synapse type or references a stale/NaN object (null contact "
+            "point)",
+            CC_PATCH_DETOUR,
+            CC_SIG(
+                "patch.do_impact_of_two_objects", "vphysics", "55 89 E5 57 56 53 83 EC 6C 8B 45 0C 8B B8 94 00 00 00 8B 45 10 8B 80 94 00 00 00",
+                CC_END),
+            0,
+            { 0x55, 0x89, 0xE5, 0x57, 0x56, 0x53, 0x83, 0xEC, 0x6C, 0x8B, 0x45, 0x0C,
+              0x8B, 0xB8, 0x94, 0x00, 0x00, 0x00, 0x8B, 0x45, 0x10, 0x8B, 0x80, 0x94 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 0 },
+            24,
+            (void*)h_dio,
+            (void**)&o_dio,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_490",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 490 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_490", "vphysics", "50 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 1C 68 EA 01 00 00", CC_END),
+            0,
+            { 0x50, 0x68, 0, 0, 0, 0, 0xE8, 0, 0, 0, 0, 0x83, 0xC4, 0x1C },
+            { 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1 },
+            { 0x6A, 0x02, 0x58, 0x8D, 0x65, 0xF4, 0x5B, 0x5E, 0x5F, 0x5D, 0xC3, 0x83, 0xC4, 0x1C },
+            14,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_503",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 503 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_503", "vphysics", "50 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 1C 68 F7 01 00 00", CC_END),
+            0,
+            { 0x50, 0x68, 0, 0, 0, 0, 0xE8, 0, 0, 0, 0, 0x83, 0xC4, 0x1C },
+            { 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1 },
+            { 0x6A, 0x02, 0x58, 0x8D, 0x65, 0xF4, 0x5B, 0x5E, 0x5F, 0x5D, 0xC3, 0x83, 0xC4, 0x1C },
+            14,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_513",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 513 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_513", "vphysics", "50 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 1C 68 01 02 00 00", CC_END),
+            0,
+            { 0x50, 0x68, 0, 0, 0, 0, 0xE8, 0, 0, 0, 0, 0x83, 0xC4, 0x1C },
+            { 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1 },
+            { 0x6A, 0x02, 0x58, 0x8D, 0x65, 0xF4, 0x5B, 0x5E, 0x5F, 0x5D, 0xC3, 0x83, 0xC4, 0x1C },
+            14,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_523",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 523 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_523", "vphysics", "50 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 1C 68 0B 02 00 00", CC_END),
+            0,
+            { 0x50, 0x68, 0, 0, 0, 0, 0xE8, 0, 0, 0, 0, 0x83, 0xC4, 0x1C },
+            { 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1 },
+            { 0x6A, 0x02, 0x58, 0x8D, 0x65, 0xF4, 0x5B, 0x5E, 0x5F, 0x5D, 0xC3, 0x83, 0xC4, 0x1C },
+            14,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_473",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 473 illegal synapse type",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_473", "vphysics", "83 EC 04 68 D9 01 00 00 68 ?? ?? ?? ?? 68 ?? ?? ?? ?? E8", CC_END),
+            0x3,
+            { 0x68, 0xD9, 0x01, 0x00, 0x00, 0x68, 0, 0, 0, 0, 0x68 },
+            { 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 },
+            { 0x6A, 0x02, 0x58, 0x8D, 0x65, 0xF4, 0x5B, 0x5E, 0x5F, 0x5D, 0xC3 },
+            11,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        #if defined(CC_SERVER)
+        {
+            "gm.phys.hinge_notify_null_attached",
+            "gmod server CPhysHinge null physics object",
+            "skip IPhysicsObject::IsAsleep when GetAttachedObject returns null in CPhysHinge::NotifyVPhysicsStateChanged",
+            CC_PATCH_CALL,
+            CC_SIG("patch.hinge_notify_attached", "server", "8B 83 B0 13 00 00 8B 10 89 04 24 FF 52 1C 8B 10 89 04 24 FF 52 0C 84 C0 0F 84", CC_END),
+            0x0E,
+            { 0x8B, 0x10, 0x89, 0x04, 0x24, 0xFF, 0x52, 0x0C },
+            { 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 0x89, 0x04, 0x24, 0xE8, 0, 0, 0, 0 },
+            8,
+            (void*)GuardNotifyObjAsleep,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.hinge_notify_null_reference",
+            "gmod server CPhysHinge null physics object",
+            "skip IPhysicsObject::IsAsleep when GetReferenceObject returns null in CPhysHinge::NotifyVPhysicsStateChanged",
+            CC_PATCH_CALL,
+            CC_SIG("patch.hinge_notify_reference", "server", "8B 83 B0 13 00 00 8B 10 89 04 24 FF 52 18 8B 10 89 04 24 FF 52 0C 84 C0 0F 84", CC_END),
+            0x0E,
+            { 0x8B, 0x10, 0x89, 0x04, 0x24, 0xFF, 0x52, 0x0C },
+            { 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 0x89, 0x04, 0x24, 0xE8, 0, 0, 0, 0 },
+            8,
+            (void*)GuardNotifyObjAsleep,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.slide_notify_null_attached",
+            "gmod server CPhysSlideConstraint null physics object",
+            "skip IPhysicsObject::IsAsleep when GetAttachedObject returns null in CPhysSlideConstraint::NotifyVPhysicsStateChanged",
+            CC_PATCH_CALL,
+            CC_SIG("patch.slide_notify_attached", "server", "8B 83 B0 13 00 00 8B 10 89 04 24 FF 52 1C 8B 10 89 04 24 FF 52 0C 84 C0 74", CC_END),
+            0x0E,
+            { 0x8B, 0x10, 0x89, 0x04, 0x24, 0xFF, 0x52, 0x0C },
+            { 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 0x89, 0x04, 0x24, 0xE8, 0, 0, 0, 0 },
+            8,
+            (void*)GuardNotifyObjAsleep,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.slide_notify_null_reference",
+            "gmod server CPhysSlideConstraint null physics object",
+            "skip IPhysicsObject::IsAsleep when GetReferenceObject returns null in CPhysSlideConstraint::NotifyVPhysicsStateChanged",
+            CC_PATCH_CALL,
+            CC_SIG("patch.slide_notify_reference", "server", "8B 83 B0 13 00 00 8B 10 89 04 24 FF 52 18 8B 10 89 04 24 FF 52 0C 84 C0 74", CC_END),
+            0x0E,
+            { 0x8B, 0x10, 0x89, 0x04, 0x24, 0xFF, 0x52, 0x0C },
+            { 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 0x89, 0x04, 0x24, 0xE8, 0, 0, 0, 0 },
+            8,
+            (void*)GuardNotifyObjAsleep,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        #endif
+    #elif defined(CC_X64)
         {
             "gm.phys.contact_stale_core",
             "gmod IVP teardown UAF",
@@ -1542,11 +2040,96 @@ namespace CrashCapture
             false,
             false,
         },
-#    endif
+        {
+            "gm.phys.ff_noconverge_490",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 490 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_490", "vphysics", "48 8D 3D ?? ?? ?? ?? E8 ?? ?? ?? ?? BA EA 01 00 00 31 C0 48 8D 35", CC_END),
+            0x7,
+            { 0xE8, 0, 0, 0, 0, 0xBA, 0xEA, 0x01, 0x00, 0x00, 0x31, 0xC0, 0x48, 0x8D, 0x35, 0, 0, 0, 0, 0x48, 0x8D, 0x3D, 0 },
+            { 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0 },
+            { 0xB8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x81, 0xC4, 0xF8, 0x02, 0x00, 0x00, 0x5B, 0x41, 0x5C, 0x41, 0x5D, 0x41, 0x5E, 0x41, 0x5F, 0x5D, 0xC3 },
+            23,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_503",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 503 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_503", "vphysics", "48 8D 3D ?? ?? ?? ?? E8 ?? ?? ?? ?? BA F7 01 00 00 31 C0 48 8D 35", CC_END),
+            0x7,
+            { 0xE8, 0, 0, 0, 0, 0xBA, 0xF7, 0x01, 0x00, 0x00, 0x31, 0xC0, 0x48, 0x8D, 0x35, 0, 0, 0, 0, 0x48, 0x8D, 0x3D, 0 },
+            { 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0 },
+            { 0xB8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x81, 0xC4, 0xF8, 0x02, 0x00, 0x00, 0x5B, 0x41, 0x5C, 0x41, 0x5D, 0x41, 0x5E, 0x41, 0x5F, 0x5D, 0xC3 },
+            23,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_513",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 513 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_513", "vphysics", "48 8D 3D ?? ?? ?? ?? E8 ?? ?? ?? ?? BA 01 02 00 00 31 C0 48 8D 35", CC_END),
+            0x7,
+            { 0xE8, 0, 0, 0, 0, 0xBA, 0x01, 0x02, 0x00, 0x00, 0x31, 0xC0, 0x48, 0x8D, 0x35, 0, 0, 0, 0, 0x48, 0x8D, 0x3D, 0 },
+            { 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0 },
+            { 0xB8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x81, 0xC4, 0xF8, 0x02, 0x00, 0x00, 0x5B, 0x41, 0x5C, 0x41, 0x5D, 0x41, 0x5E, 0x41, 0x5F, 0x5D, 0xC3 },
+            23,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_523",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 523 illegal synapse pair",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_523", "vphysics", "48 8D 3D ?? ?? ?? ?? E8 ?? ?? ?? ?? BA 0B 02 00 00 31 C0 48 8D 35", CC_END),
+            0x7,
+            { 0xE8, 0, 0, 0, 0, 0xBA, 0x0B, 0x02, 0x00, 0x00, 0x31, 0xC0, 0x48, 0x8D, 0x35, 0, 0, 0, 0, 0x48, 0x8D, 0x3D, 0 },
+            { 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0 },
+            { 0xB8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x81, 0xC4, 0xF8, 0x02, 0x00, 0x00, 0x5B, 0x41, 0x5C, 0x41, 0x5D, 0x41, 0x5E, 0x41, 0x5F, 0x5D, 0xC3 },
+            23,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+        {
+            "gm.phys.ff_noconverge_473",
+            "gmod IVP p_minimize_FF illegal synapse-pair fatal",
+            "return IVP_MRC_ENDLESS_LOOP (2) instead of Error() on the line 473 illegal synapse type",
+            CC_PATCH_BYTES,
+            CC_SIG("patch.ff_473", "vphysics", "48 8D 35 ?? ?? ?? ?? BA D9 01 00 00 31 C0 48 8D 3D ?? ?? ?? ?? E8", CC_END),
+            0,
+            { 0x48, 0x8D, 0x35, 0, 0, 0, 0, 0xBA, 0xD9, 0x01, 0x00, 0x00, 0x31, 0xC0, 0x48, 0x8D, 0x3D, 0, 0, 0, 0, 0xE8, 0 },
+            { 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0 },
+            { 0xB8, 0x02, 0x00, 0x00, 0x00, 0x48, 0x81, 0xC4, 0xF8, 0x02, 0x00, 0x00, 0x5B, 0x41, 0x5C, 0x41, 0x5D, 0x41, 0x5E, 0x41, 0x5F, 0x5D, 0xC3 },
+            23,
+            NULL,
+            NULL,
+            true,
+            false,
+            false,
+        },
+    #endif
     };
 
     static const CCPatch kPerfPatches[] = {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         {
             "gm.phys.friction_hash_init_size",
             "gmod IVP friction-hash warmup",
@@ -1566,22 +2149,22 @@ namespace CrashCapture
             false,
             false,
         },
-#    endif
+    #endif
     };
 
     // --- ue_defer (phys_defer_eps_us) ---
 
-#    if defined(CC_X86)
+    #if defined(CC_X86)
     static const int kMindistIndex = 4; // IVP_Mindist (IVP_Time_Event) -> min-list slot index
     static const int kIvpTm = 4;        // IVP_Environment -> time manager
     static const int kTmmHash = 8;      // IVP_Time_Manager -> min_hash
     static const int kTmLmTime = 0x10;  // IVP_Time_Manager -> last_time (double)
-#    else
+    #else
     static const int kMindistIndex = 8;
     static const int kIvpTm = 8;
     static const int kTmmHash = 0x10;
     static const int kTmLmTime = 0x20; // IVP_Time_Manager -> last_time (float)
-#    endif
+    #endif
     static const uint16_t kDeferUnused = 0xFFFF;
 
     typedef void (*Fn_remove_minlist)(void*, unsigned);
@@ -1589,11 +2172,11 @@ namespace CrashCapture
 
     static inline float DeferLastTime(uintptr_t tm)
     {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         return (float)(*(double*)(tm + kTmLmTime));
-#    else
+    #else
         return *(float*)(tm + kTmLmTime);
-#    endif
+    #endif
     }
 
     void Phys::Patch::DeferEpsilonRefire(void* mindist, void* env)
@@ -1640,13 +2223,13 @@ namespace CrashCapture
 
     void Phys::Patch::Init()
     {
-#    if defined(CC_X86) || defined(CC_X64)
+    #if defined(CC_X86) || defined(CC_X64)
         Sig::Register(kPatchTargets, (int)(sizeof(kPatchTargets) / sizeof(kPatchTargets[0])));
         CrashCapture::Patch::Register(kPhysPatches, (int)(sizeof(kPhysPatches) / sizeof(kPhysPatches[0])));
-#    endif
-#    if defined(CC_X86)
+    #endif
+    #if defined(CC_X86)
         CrashCapture::Patch::Register(kPerfPatches, (int)(sizeof(kPerfPatches) / sizeof(kPerfPatches[0])));
-#    endif
+    #endif
     }
 
     void Phys::Patch::RefreshToggles()

@@ -8,20 +8,20 @@
 
 #if defined(CC_LINUX)
 
-#    include <string.h>
-#    include <stdio.h>
-#    include <math.h>
-#    include <time.h>
-#    include <ucontext.h>
-#    include <unwind.h>
-#    include <signal.h>
-#    include <stdint.h>
+    #include <string.h>
+    #include <stdio.h>
+    #include <math.h>
+    #include <time.h>
+    #include <ucontext.h>
+    #include <unwind.h>
+    #include <signal.h>
+    #include <stdint.h>
 
 namespace CrashCapture
 {
-// --------- object model ---
-// data offsets for kIvpCore/kCore*
-#    if defined(CC_X86)
+    // --------- object model ---
+    // data offsets for kIvpCore/kCore*
+    #if defined(CC_X86)
     static const int kIvpToObj = 160;                      // IVP_Real_Object -> CPhysicsObject*
     static const int kMindistObj0 = 40, kMindistObj1 = 68; // IVP_Mindist -> two IVP_Real_Object*
     static const int kObjGameData = 4;                     // CPhysicsObject.m_pGameData (CBaseEntity*)
@@ -35,7 +35,7 @@ namespace CrashCapture
     static const int kCoreRotChange = 0xf0;                // {x,y,z} (0xfc skipped)
     static const int kCoreVec30 = 0x30;                    // 16B block set_pinned clears (movaps)
     static const int kEnvInSim = 121;                      // CPhysicsEnvironment.m_inSimulation (byte)
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
     static const int kIvpToObj = 256;
     static const int kMindistObj0 = 0x40, kMindistObj1 = 0x70; // per-synapse stride 48 (vs x86 28)
     static const int kObjGameData = 8;
@@ -49,7 +49,7 @@ namespace CrashCapture
     static const int kCoreRotChange = 0xD0;
     static const int kCoreVec30 = 0x40; // inv_rot_inertia 16B block (name is the x86 offset)
     static const int kEnvInSim = 0x10D; // CPhysicsEnvironment.m_inSimulation (vphysics 0x3F773 set / 0x3F7B1 clear)
-#    endif
+    #endif
     static const unsigned char kCoreStatic = 0x02; // IVP_Core flags: already immovable
     static const unsigned char kCorePinned = 0x10; // IVP_Core flags: pinned (motion off)
     static const uint32_t kEntEntryMask = 0xFFF;   // Source ENT_ENTRY_MASK (confirm at test)
@@ -65,7 +65,7 @@ namespace CrashCapture
     //   0F 85 <rel32>           jne  <skip physics if paused>
 
     static const CCTarget kPhysTargets[] = {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         CC_SIG(
             "phys.paused_byte", "server", "80 3D ?? ?? ?? ?? 00 0F B6 05 ?? ?? ?? ?? 0F 85", CC_STEP(CC_STEP_ABS32, 2, 0),
             CC_END), // &g_PhysicsHook.m_bPaused (== +91)
@@ -87,7 +87,7 @@ namespace CrashCapture
             CC_STEP(CC_STEP_REL, 43, 47), CC_STEP(CC_STEP_ABS32, 2, 0), CC_END),
         // interior of IVP_U_Min_List::add
         CC_SIG("phys.minlist_add", "vphysics", "83 40 14 01 0F B7 40 02 66 83 F8 FF 0F 84 ?? ?? ?? ??", CC_END),
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
         CC_SIG("phys.paused_byte", "server", "0F B6 05 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 00 88 45 BE 0F 85", CC_STEP(CC_STEP_REL, 9, 14), CC_END),
         CC_SIG("phys.frame_code", "server", "0F B6 05 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 00 88 45 BE 0F 85", CC_END),
         CC_SIG("physobj.vptr", "vphysics", "48 8D 05 ?? ?? ?? ?? 55 48 89 FA 48 8D 77 08 48 89 07", CC_STEP(CC_STEP_REL, 3, 7), CC_END),
@@ -101,7 +101,7 @@ namespace CrashCapture
             "0F B6 05 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 00 88 45 BE 0F 85 ?? ?? ?? ?? "
             "48 8B 1D ?? ?? ?? ?? 48 83 3B 00 0F 84 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? E8 ?? ?? ?? ??",
             CC_STEP(CC_STEP_REL, 49, 53), CC_STEP(CC_STEP_REL, 2, 7), CC_END),
-#    endif
+    #endif
     };
 
     void Phys::Recover::Init()
@@ -155,7 +155,7 @@ namespace CrashCapture
     // &IVP_Event_Manager::mode drain loop (simulate_time_events)
     int* Phys::Recover::EventLoopMode()
     {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         uintptr_t slot = Sig::Get("phys.env_slot"); // &physenv
         if (!slot || !Mem::IsReadable((void*)slot, sizeof(void*)))
             return NULL;
@@ -172,7 +172,7 @@ namespace CrashCapture
         if (!emgr || !Mem::IsReadable((void*)(emgr + 4), sizeof(int)))
             return NULL;
         return (int*)(emgr + 4); // &mode event_mgr[1]
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
         uintptr_t slot = Sig::Get("phys.env_slot"); // &physenv
         if (!slot || !Mem::IsReadable((void*)slot, sizeof(void*)))
             return NULL;
@@ -189,15 +189,15 @@ namespace CrashCapture
         if (!emgr || !Mem::IsReadable((void*)(emgr + 8), sizeof(int)))
             return NULL;
         return (int*)(emgr + 8); // &mode (drain loop exits on mode==1)
-#    else
+    #else
         return NULL;
-#    endif
+    #endif
     }
 
     // read IVP's time-event queue (min_hash = time_mgr+8) live load
     static bool MinListStats(uint32_t* countOut, uint32_t* capOut, uintptr_t* listOut)
     {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         uintptr_t slot = Sig::Get("phys.env_slot");
         if (!slot || !Mem::IsReadable((void*)slot, 4))
             return false;
@@ -220,7 +220,7 @@ namespace CrashCapture
         if (listOut)
             *listOut = mh;
         return true;
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
         uintptr_t slot = Sig::Get("phys.env_slot");
         if (!slot || !Mem::IsReadable((void*)slot, sizeof(void*)))
             return false;
@@ -243,12 +243,12 @@ namespace CrashCapture
         if (listOut)
             *listOut = mh;
         return true;
-#    else
+    #else
         (void)countOut;
         (void)capOut;
         (void)listOut;
         return false;
-#    endif
+    #endif
     }
 
     // exploding set IVP_Real_Object* pulled from the saturated queue's mindist
@@ -301,7 +301,7 @@ namespace CrashCapture
 
     static void ScanMinListInner(void* arg)
     {
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         ScanListArgs* la = (ScanListArgs*)arg;
         uintptr_t mh = la->mh;
         if (!mh || !Mem::IsReadable((void*)mh, 24))
@@ -328,7 +328,7 @@ namespace CrashCapture
             RawIvpAdd(*(uintptr_t*)(ev + kMindistObj1));
             la->objs += g_nRawIvp - before;
         }
-#    elif defined(CC_X64)
+    #elif defined(CC_X64)
         ScanListArgs* la = (ScanListArgs*)arg;
         uintptr_t mh = la->mh;
         if (!mh || !Mem::IsReadable((void*)mh, 32))
@@ -355,9 +355,9 @@ namespace CrashCapture
             RawIvpAdd(*(uintptr_t*)(ev + kMindistObj1));
             la->objs += g_nRawIvp - before;
         }
-#    else
+    #else
         (void)arg;
-#    endif
+    #endif
     }
 
     // --------- phase 2: targeted freeze ---
@@ -482,15 +482,15 @@ namespace CrashCapture
         uintptr_t core = *(uintptr_t*)(ivp + kIvpCore);
         if (!core || (core & (sizeof(void*) - 1)))
             return false;
-#    if defined(CC_X86)
+    #if defined(CC_X86)
         double x = *(double*)(core + kCorePos);
         double y = *(double*)(core + kCorePos + 8);
         double z = *(double*)(core + kCorePos + 16);
-#    else
+    #else
         double x = (double)*(float*)(core + kCorePos);
         double y = (double)*(float*)(core + kCorePos + 4);
         double z = (double)*(float*)(core + kCorePos + 8);
-#    endif
+    #endif
         return isnan(x) || isnan(y) || isnan(z);
     }
 
@@ -966,11 +966,11 @@ namespace CrashCapture
         bool foundPhys;
         bool have;
         uintptr_t ip, sp;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         uintptr_t rbx, rbp, r12, r13, r14, r15;
-#    else
+    #else
         uintptr_t ebx, ebp, esi, edi;
-#    endif
+    #endif
     };
 
     // PhysFrame's start + its module bounds, so the resume can skip a PhysFrame detour
@@ -1013,19 +1013,19 @@ namespace CrashCapture
                 return _URC_NO_REASON; // still in the hook/vphysics
             t->ip = pc;
             t->sp = (uintptr_t)_Unwind_GetCFA(ctx);
-#    if defined(CC_X64)
+    #if defined(CC_X64)
             t->rbx = (uintptr_t)_Unwind_GetGR(ctx, 3);
             t->rbp = (uintptr_t)_Unwind_GetGR(ctx, 6);
             t->r12 = (uintptr_t)_Unwind_GetGR(ctx, 12);
             t->r13 = (uintptr_t)_Unwind_GetGR(ctx, 13);
             t->r14 = (uintptr_t)_Unwind_GetGR(ctx, 14);
             t->r15 = (uintptr_t)_Unwind_GetGR(ctx, 15);
-#    else
+    #else
             t->ebx = (uintptr_t)_Unwind_GetGR(ctx, 3);
             t->ebp = (uintptr_t)_Unwind_GetGR(ctx, 5);
             t->esi = (uintptr_t)_Unwind_GetGR(ctx, 6);
             t->edi = (uintptr_t)_Unwind_GetGR(ctx, 7);
-#    endif
+    #endif
             t->have = true;
             return _URC_END_OF_STACK;
         }
@@ -1043,7 +1043,7 @@ namespace CrashCapture
     {
         ucontext_t* uc = (ucontext_t*)ucontext;
         greg_t* g = uc->uc_mcontext.gregs;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         g[REG_RIP] = (greg_t)t->ip;
         g[REG_RSP] = (greg_t)t->sp;
         g[REG_RBX] = (greg_t)t->rbx;
@@ -1053,7 +1053,7 @@ namespace CrashCapture
         g[REG_R14] = (greg_t)t->r14;
         g[REG_R15] = (greg_t)t->r15;
         g[REG_RAX] = 0; // physics call "return value" - unknown
-#    else
+    #else
         g[REG_EIP] = (greg_t)t->ip;
         g[REG_ESP] = (greg_t)t->sp;
         g[REG_EBX] = (greg_t)t->ebx;
@@ -1061,7 +1061,7 @@ namespace CrashCapture
         g[REG_ESI] = (greg_t)t->esi;
         g[REG_EDI] = (greg_t)t->edi;
         g[REG_EAX] = 0;
-#    endif
+    #endif
     }
 
     // undo the two mid-tick states the resume-out skips.
@@ -1166,13 +1166,13 @@ namespace CrashCapture
         // mark an offender from the stuck stack (interrupt context: reads only).
         ucontext_t* uc = (ucontext_t*)ucontext;
         greg_t* g = uc->uc_mcontext.gregs;
-#    if defined(CC_X64)
+    #if defined(CC_X64)
         uintptr_t sp = (uintptr_t)g[REG_RSP];
         uintptr_t pc = (uintptr_t)g[REG_RIP];
-#    else
+    #else
         uintptr_t sp = (uintptr_t)g[REG_ESP];
         uintptr_t pc = (uintptr_t)g[REG_EIP];
-#    endif
+    #endif
 
         // log where the thread is stuck (module+offset, load-base relative -> pastes straight into a disassembler) so a new hang variant is
         // diagnosable.
